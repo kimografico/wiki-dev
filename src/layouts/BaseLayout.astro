@@ -1,5 +1,6 @@
 ---
 // Plantilla base (Patrón 5): estructura común, cabecera, pie y metadatos.
+import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import InterruptorTema from "../features/preferencias/InterruptorTema.astro";
 import InterruptorSoloPendientes from "../features/preferencias/InterruptorSoloPendientes.astro";
@@ -57,6 +58,12 @@ const rutaActual = Astro.url.pathname;
 ---
 
 <!doctype html>
+<!--
+  ASTRO: sin `transition:name` ni `transition:animate`, la transición usa el
+  grupo `root` del viewport; no hay geometría de `<body>` que interpolar cuando
+  el router reinicia el scroll. Los keyframes direccionales están en global.css.
+  REACT+VITE: sería animar `::view-transition-old/new(root)` tras `startViewTransition`.
+-->
 <html lang="es">
   <head>
     <meta charset="utf-8" />
@@ -64,6 +71,15 @@ const rutaActual = Astro.url.pathname;
     <title>{titulo} · wiki-dev</title>
     <meta name="description" content={descripcion} />
     <meta name="generator" content={Astro.generator} />
+
+    <!--
+      ASTRO: `ClientRouter` activa las View Transitions y mantiene la URL real,
+      el historial y los enlaces normales. Con `fallback="animate"` la navegación
+      sigue funcionando en navegadores sin View Transitions.
+      REACT+VITE: sería React Router junto a `document.startViewTransition`.
+    -->
+    <ClientRouter fallback="animate" />
+
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="icon" href={`${base}favicon.ico`} />
     <meta name="color-scheme" content="light dark" />
@@ -159,6 +175,16 @@ const rutaActual = Astro.url.pathname;
           /* inválidas: todo visible */
         }
       })();
+    </script>
+    <!--
+      ASTRO: este módulo se ejecuta una sola vez; `document` sobrevive al swap
+      del `<body>` de ClientRouter, así que los listeners no se duplican.
+      REACT+VITE: sería el `useEffect` raíz que inicializa el router y las islas.
+    -->
+    <script>
+      import { registrarNavegacion } from "../scripts/islas.ts";
+
+      registrarNavegacion();
     </script>
   </head>
   <body class="min-h-screen flex flex-col antialiased">

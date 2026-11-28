@@ -5,6 +5,7 @@
 import type { Coleccion } from "../../lib/content/esquemas.ts";
 import { getPorColeccion, urlEntrada } from "../../lib/content/entradas.ts";
 import { vecinas, type FichaNav } from "../../lib/content/navegacion.ts";
+import { SECUENCIAS } from "../../lib/content/secuencias.ts";
 
 interface Props {
   slug: string;
@@ -14,16 +15,23 @@ interface Props {
 const { slug, coleccion } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
-// ASTRO: `getPorColeccion` lee la content collection en build; la URL se
-// resuelve aquí con `BASE_URL` para que el cliente no necesite Astro.
-// REACT+VITE: sería `import.meta.glob` + parseo del frontmatter en build.
-const secuencia: FichaNav[] = (await getPorColeccion(coleccion))
-  .sort((a, b) => a.titulo.localeCompare(b.titulo, "es"))
-  .map((entrada) => ({
-    slug: entrada.slug,
-    titulo: entrada.titulo,
-    url: urlEntrada(entrada.coleccion, entrada.slug, base),
-  }));
+// ASTRO: el orden sale de `SECUENCIAS` (declarado a mano); `getPorColeccion`
+// solo resuelve títulos y la URL se construye con `BASE_URL`. No se ordena por
+// título ni se inventan rutas: un slug ausente en el contenido se descarta.
+// REACT+VITE: sería un módulo de configuración importado por el enrutador.
+const porSlug = new Map(
+  (await getPorColeccion(coleccion)).map((entrada) => [entrada.slug, entrada]),
+);
+const secuencia: FichaNav[] = SECUENCIAS[coleccion]
+  .filter((slug) => porSlug.has(slug))
+  .map((slug) => {
+    const entrada = porSlug.get(slug)!;
+    return {
+      slug,
+      titulo: entrada.titulo,
+      url: urlEntrada(entrada.coleccion, entrada.slug, base),
+    };
+  });
 
 const iniciales = vecinas(secuencia, slug);
 
@@ -44,7 +52,7 @@ const lados = [
   {(iniciales.anterior || iniciales.siguiente) && (
     <nav
       aria-label="Navegación entre fichas"
-      class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-10"
+      class="grid grid-cols-2 gap-3 mb-10"
       data-nav
     >
       {lados.map(([direccion, destino, flecha, etiqueta]) =>
@@ -55,8 +63,7 @@ const lados = [
             aria-label={`${etiqueta}: ${destino.titulo}`}
             class:list={[
               "inline-flex items-center gap-3 min-h-11 px-4 py-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] no-underline text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]",
-              direccion === "siguiente" &&
-                "sm:justify-end sm:text-right sm:col-start-2",
+              direccion === "siguiente" && "justify-end text-right col-start-2",
             ]}
           >
             {direccion === "anterior" && (
@@ -102,12 +109,3 @@ const lados = [
     display: none !important;
   }
 </style>
-
-<script>
-  // ASTRO: el script de componente se empaqueta una sola vez por página aunque
-  // lo importen varias islas; aquí solo registra el custom element.
-  // REACT+VITE: cada isla llamaría a `hydrateRoot` sobre su contenedor.
-  import { registrarIslas } from "../../scripts/islas.ts";
-
-  registrarIslas();
-</script>

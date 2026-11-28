@@ -52,6 +52,11 @@ async function escribir(
   );
 }
 
+/** Los fixtures son subconjuntos: no pueden satisfacer `SECUENCIAS` al completo. */
+function validar(dir: string) {
+  return validarContenido(dir, { validarOrden: false });
+}
+
 const FM_GLOSARIO = "titulo: Término\nresumen: resumen\ncategoria: concepto";
 const SECCIONES_GLOSARIO =
   "## Definición\nx\n\n## Por qué importa\nx\n\n## Ejemplo\nx\n\n## Se confunde con\nx";
@@ -62,7 +67,7 @@ describe("validarContenido", () => {
   it("no reporta errores con contenido válido", async () => {
     const dir = await raiz();
     await escribir(dir, "glosario", "slug", FM_GLOSARIO, SECCIONES_GLOSARIO);
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores).toEqual([]);
   });
 
@@ -70,6 +75,15 @@ describe("validarContenido", () => {
     const { errores, entradas } = await validarContenido("ruta/inventada");
     expect(errores).toEqual([]);
     expect(entradas).toEqual([]);
+  });
+
+  it("comprueba el orden editorial cuando se activa la opción", async () => {
+    const dir = await raiz();
+    await escribir(dir, "glosario", "x", FM_GLOSARIO, SECCIONES_GLOSARIO);
+    const { errores } = await validarContenido(dir, { validarOrden: true });
+    expect(errores.some((e) => e.includes('falta "x" en SECUENCIAS'))).toBe(
+      true,
+    );
   });
 
   it("valida las páginas Markdown de TelegramBot", async () => {
@@ -81,7 +95,7 @@ describe("validarContenido", () => {
       "titulo: TelegramBot\nresumen: Guía funcional\napartado: funcional",
       "## Uso\nContenido",
     );
-    const { errores, entradas } = await validarContenido(dir);
+    const { errores, entradas } = await validar(dir);
     expect(errores).toEqual([]);
     expect(entradas).toEqual([]);
   });
@@ -95,7 +109,7 @@ describe("validarContenido", () => {
       "titulo: TelegramBot\nresumen: Guía técnica\napartado: tecnico",
       "## Uso\nContenido",
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores).toContain(
       `${join(dir, "telegrambot", "funcional.md")}: el apartado "tecnico" debe coincidir con el nombre del archivo`,
     );
@@ -110,7 +124,7 @@ describe("validarContenido", () => {
       "titulo: TelegramBot\nresumen: Guía\napartado: otro",
       "## Uso\nContenido",
     );
-    const { errores, entradas } = await validarContenido(dir);
+    const { errores, entradas } = await validar(dir);
     expect(
       errores.some((e) => e.includes('esquema inválido en "apartado"')),
     ).toBe(true);
@@ -120,7 +134,7 @@ describe("validarContenido", () => {
   it("devuelve las entradas leídas con su slug y colección", async () => {
     const dir = await raiz();
     await escribir(dir, "glosario", "slug", FM_GLOSARIO, SECCIONES_GLOSARIO);
-    const { entradas } = await validarContenido(dir);
+    const { entradas } = await validar(dir);
     expect(entradas).toHaveLength(1);
     expect(entradas[0]).toMatchObject({ slug: "slug", coleccion: "glosario" });
   });
@@ -134,7 +148,7 @@ describe("validarContenido", () => {
       "resumen: r\ncategoria: concepto",
       SECCIONES_GLOSARIO,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes("esquema inválido"))).toBe(true);
   });
 
@@ -148,7 +162,7 @@ describe("validarContenido", () => {
       FM_GLOSARIO,
       SECCIONES_TECNOLOGIA,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes('slug duplicado "dup"'))).toBe(true);
   });
 
@@ -169,7 +183,7 @@ describe("validarContenido", () => {
       "titulo: Otra\nalias:\n  - Foo",
       SECCIONES_GLOSARIO,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes('la clave "Foo" ya la usa'))).toBe(
       true,
     );
@@ -185,7 +199,7 @@ describe("validarContenido", () => {
       "titulo: Dos\nalias:\n  - foo",
       SECCIONES_GLOSARIO,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes('la clave "foo" ya la usa'))).toBe(
       true,
     );
@@ -200,7 +214,7 @@ describe("validarContenido", () => {
       `${FM_GLOSARIO}\nalias:\n  - 42`,
       SECCIONES_GLOSARIO,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes('esquema inválido en "alias'))).toBe(
       true,
     );
@@ -216,7 +230,7 @@ describe("validarContenido", () => {
       "titulo: X\nrelacionados:\n  - noexiste",
       SECCIONES_TECNOLOGIA,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes('referencia a "noexiste"'))).toBe(
       true,
     );
@@ -231,14 +245,14 @@ describe("validarContenido", () => {
       "titulo: X\nrelacionados:\n  - 42",
       SECCIONES_TECNOLOGIA,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes("referencia a"))).toBe(false);
   });
 
   it("detecta una sección obligatoria ausente", async () => {
     const dir = await raiz();
     await escribir(dir, "glosario", "x", FM_GLOSARIO, "## Definición\nx");
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(
       errores.some((e) =>
         e.includes('falta la sección obligatoria "## Por qué importa"'),
@@ -255,7 +269,7 @@ describe("validarContenido", () => {
       FM_GLOSARIO,
       `${SECCIONES_GLOSARIO}\n\n## Relacionados\nx`,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes('"## Relacionados"'))).toBe(true);
   });
 
@@ -268,7 +282,7 @@ describe("validarContenido", () => {
       FM_GLOSARIO,
       `${SECCIONES_GLOSARIO}\n\n[ver](/glosario/noexiste)\n[v](./glosario/otro)`,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores.some((e) => e.includes("enlace interno roto"))).toBe(true);
     expect(
       errores.filter((e) => e.includes("enlace interno roto")),
@@ -284,7 +298,7 @@ describe("validarContenido", () => {
       FM_GLOSARIO,
       `${SECCIONES_GLOSARIO}\n\n[g](/glosario)\n[t](/tecnologias/)\n[e](https://x.dev)`,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores).toEqual([]);
   });
 
@@ -297,7 +311,7 @@ describe("validarContenido", () => {
       FM_GLOSARIO,
       `${SECCIONES_GLOSARIO}\n\n[inicio](/)\n[ver](/glosario/uno)`,
     );
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores).toEqual([]);
   });
 
@@ -305,7 +319,7 @@ describe("validarContenido", () => {
     const dir = await raiz();
     const cuerpo = `${SECCIONES_GLOSARIO}\n\n\`\`\`text\n## Relacionados\n\`\`\``;
     await escribir(dir, "glosario", "x", FM_GLOSARIO, cuerpo);
-    const { errores } = await validarContenido(dir);
+    const { errores } = await validar(dir);
     expect(errores).toEqual([]);
   });
 
@@ -317,7 +331,7 @@ describe("validarContenido", () => {
       `---\n${FM_GLOSARIO}\n---\n\n${SECCIONES_GLOSARIO}\n`,
     );
     await writeFile(join(dir, "glosario", "notas.txt"), "ignorado");
-    const { entradas, errores } = await validarContenido(dir);
+    const { entradas, errores } = await validar(dir);
     expect(errores).toEqual([]);
     expect(entradas.map((e) => e.slug)).toEqual(["anidado"]);
   });
@@ -360,7 +374,7 @@ describe("ejecución directa", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await ejecutarScript(base);
+    await ejecutarScript(base, { validarOrden: false });
 
     expect(salir).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalledWith("Validación de contenido: todo correcto.");
@@ -371,10 +385,15 @@ describe("ejecución directa", () => {
  * Importa el script como si se ejecutara desde la terminal: `argv[1]` es su
  * ruta y el directorio actual contiene el `content/` que debe validar.
  */
-async function ejecutarScript(base: string): Promise<void> {
+async function ejecutarScript(
+  base: string,
+  opciones: { validarOrden?: boolean } = {},
+): Promise<void> {
   const argv = [...process.argv];
   const cwd = process.cwd();
+  const ordenPrevio = process.env.WIKI_VALIDAR_ORDEN;
   process.argv[1] = RUTA_SCRIPT;
+  if (opciones.validarOrden === false) process.env.WIKI_VALIDAR_ORDEN = "0";
   process.chdir(base);
   try {
     vi.resetModules();
@@ -382,5 +401,7 @@ async function ejecutarScript(base: string): Promise<void> {
   } finally {
     process.chdir(cwd);
     process.argv = argv;
+    if (ordenPrevio === undefined) delete process.env.WIKI_VALIDAR_ORDEN;
+    else process.env.WIKI_VALIDAR_ORDEN = ordenPrevio;
   }
 }

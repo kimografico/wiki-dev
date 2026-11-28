@@ -1,12 +1,18 @@
 // Islas nativas del lector: tema, aprendidas, filtro, buscador y navegación.
-// ASTRO: un `<script>` de componente se empaqueta y Astro lo incluye una sola
-// vez por página, aunque varios componentes lo importen; aquí solo registra
-// custom elements que mejoran HTML ya renderizado en servidor (RF-12).
+// ASTRO: el `<script>` del layout base empaqueta este módulo una sola vez y
+// registra custom elements que mejoran HTML ya renderizado en servidor (RF-12).
 // REACT+VITE: cada isla llamaría a `hydrateRoot` sobre su propio contenedor.
 
+import { navigate } from "astro:transitions/client";
+import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
 import { CATALOGO } from "../lib/content/catalogo.ts";
 import type { Coleccion } from "../lib/content/esquemas.ts";
-import { vecinas, type FichaNav } from "../lib/content/navegacion.ts";
+import {
+  esSwipeValido,
+  vecinas,
+  type FichaNav,
+  type Vecinas,
+} from "../lib/content/navegacion.ts";
 import {
   EVENTO_PREFERENCIAS,
   alternarAprendida,
@@ -17,7 +23,11 @@ import {
   leerAprendidas,
   leerSoloPendientes,
 } from "../lib/preferencias/aprendidas.ts";
-import { alternarTema } from "../lib/preferencias/tema.ts";
+import {
+  alternarTema,
+  aplicarTema,
+  temaInicial,
+} from "../lib/preferencias/tema.ts";
 
 interface Resultado {
   slug: string;
@@ -31,6 +41,35 @@ interface Resultado {
 }
 
 let registrado = false;
+let navegacionRegistrada = false;
+
+/**
+ * Zonas donde el dedo manda desplazar o interactuar, no navegar: enlaces,
+ * botones, campos, código, tablas, carruseles y contenedores con scroll
+ * horizontal propio (RNF-08).
+ */
+function esZonaExcluida(objetivo: EventTarget | null): boolean {
+  if (!(objetivo instanceof Element)) return false;
+  if (
+    objetivo.closest(
+      "a, button, summary, label, input, textarea, select, [contenteditable], [role='button'], .swiper, .carrusel, .carousel, pre, table",
+    )
+  ) {
+    return true;
+  }
+
+  for (
+    let elemento: Element | null = objetivo;
+    elemento && elemento !== document.body;
+    elemento = elemento.parentElement
+  ) {
+    const overflow = getComputedStyle(elemento).overflowX;
+    const desborda =
+      overflow === "auto" || overflow === "scroll" || overflow === "overlay";
+    if (desborda && elemento.scrollWidth > elemento.clientWidth) return true;
+  }
+  return false;
+}
 
 function temaActual(): "light" | "dark" {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -164,13 +203,17 @@ class WikiAprendida extends HTMLElement {
 }
 
 /**
- * Par de botones de navegación entre fichas. El HTML de partida ya trae los
- * vecinos inmediatos; esta isla solo los sustituye cuando las preferencias
- * (aprendidas / solo pendientes) cambian, sin recargar la página (RF-14).
+ * Par de botones y swipe horizontal entre fichas. El HTML de partida ya trae
+ * los vecinos inmediatos; esta isla los ajusta cuando cambian las preferencias
+ * y navega con `navigate()`, para que la transición nativa de Astro mueva la
+ * pantalla y la URL siga siendo real (RF-14).
  */
 class WikiNavegacion extends HTMLElement {
   private control?: AbortController;
   private secuencia: FichaNav[] = [];
+  private destinos: Vecinas = {};
+  private navegando = false;
+  private inicio?: { x: number; y: number; tiempo: number };
 
   connectedCallback() {
     const crudo =
@@ -189,6 +232,19 @@ class WikiNavegacion extends HTMLElement {
     const { signal } = this.control;
     window.addEventListener(EVENTO_PREFERENCIAS, this.sincronizar, { signal });
     window.addEventListener("pageshow", this.alCambioPagina, { signal });
+    document.addEventListener("touchstart", this.alTocar, {
+      signal,
+      passive: true,
+    });
+    // No pasivo: si el gesto navega, cancelamos el scroll y el clic del dedo.
+    document.addEventListener("touchend", this.alSoltar, {
+      signal,
+      passive: false,
+    });
+    document.addEventListener("touchcancel", this.alCancelar, {
+      signal,
+      passive: true,
+    });
     this.sincronizar();
   }
 
@@ -197,26 +253,74 @@ class WikiNavegacion extends HTMLElement {
   }
 
   private alCambioPagina = (evento: PageTransitionEvent) => {
-    if (evento.persisted) this.sincronizar();
+    if (!evento.persisted) return;
+    // bfcache restaura el estado: el swipe vuelve a estar disponible.
+    this.navegando = false;
+    this.inicio = undefined;
+    this.sincronizar();
+  };
+
+  /** Guarda el inicio del gesto solo si no es multitouch ni zona excluida. */
+  private alTocar = (evento: TouchEvent) => {
+    this.inicio = undefined;
+    if (this.navegando || evento.touches.length !== 1) return;
+    const toque = evento.touches[0]!;
+    if (esZonaExcluida(toque.target)) return;
+    this.inicio = {
+      x: toque.clientX,
+      y: toque.clientY,
+      tiempo: Date.now(),
+    };
+  };
+
+  /** Con el dedo levantado, decide si el gesto es un swipe navegable. */
+  private alSoltar = (evento: TouchEvent) => {
+    const inicio = this.inicio;
+    this.inicio = undefined;
+    if (!inicio || this.navegando || evento.changedTouches.length !== 1) return;
+
+    const fin = evento.changedTouches[0]!;
+    const direccion = esSwipeValido(
+      fin.clientX - inicio.x,
+      fin.clientY - inicio.y,
+      Date.now() - inicio.tiempo,
+    );
+    const destino = direccion ? this.destinos[direccion] : undefined;
+    if (!direccion || !destino) return;
+
+    this.navegando = true;
+    // Que el navegador no convierta el dedo en scroll ni en un clic extra.
+    evento.preventDefault();
+    // `info` llega al lifecycle de Astro y fija la dirección de la animación.
+    void navigate(destino.url, { info: direccion, sourceElement: this }).catch(
+      () => {
+        this.navegando = false;
+      },
+    );
+  };
+
+  private alCancelar = () => {
+    this.inicio = undefined;
   };
 
   private sincronizar = () => {
     const nav = this.querySelector<HTMLElement>("[data-nav]");
-    if (!nav) return;
 
-    const resultado = vecinas(
+    // Los destinos se actualizan aunque no haya botones: el swipe los reutiliza.
+    this.destinos = vecinas(
       this.secuencia,
       this.getAttribute("slug") ?? "",
       leerAprendidas(),
       leerSoloPendientes(),
     );
+    if (!nav) return;
 
     let visibles = 0;
     this.querySelectorAll<HTMLAnchorElement>("[data-direccion]").forEach(
       (enlace) => {
         const direccion = enlace.dataset.direccion;
         if (direccion !== "anterior" && direccion !== "siguiente") return;
-        const destino = resultado[direccion];
+        const destino = this.destinos[direccion];
         enlace.hidden = !destino;
         if (!destino) return;
 
@@ -434,4 +538,39 @@ export function registrarIslas(): void {
     guardarSoloPendientes(false);
     aplicarEstilos();
   });
+}
+
+/**
+ * Engancha la navegación con el router de Astro y registra las islas. Se llama
+ * desde el layout base una sola vez: los listeners viven en `document`, que
+ * sobrevive al swap del `<body>`, así que no se duplican tras cada navegación
+ * (RF-14).
+ *
+ * ASTRO: `astro:before-preparation` permite cambiar `direction` antes de que
+ * Astro fije `data-astro-transition` y elija el par de animaciones.
+ * `astro:after-swap` reaplica tema y filtro: el router reemplaza los atributos
+ * de `<html>` y el script inline del `<head>` no se vuelve a ejecutar.
+ * REACT+VITE: sería un `useEffect` global con el router de la SPA.
+ */
+export function registrarNavegacion(): void {
+  if (navegacionRegistrada || typeof document === "undefined") return;
+  navegacionRegistrada = true;
+
+  document.addEventListener("astro:after-swap", () => {
+    aplicarTema(temaInicial());
+    aplicarEstilos();
+  });
+
+  document.addEventListener(
+    "astro:before-preparation",
+    (evento: TransitionBeforePreparationEvent) => {
+      const origen = evento.sourceElement;
+      const esAtras =
+        evento.info === "anterior" ||
+        (origen instanceof Element &&
+          origen.closest('[data-direccion="anterior"]') !== null);
+      if (esAtras) evento.direction = "back";
+    },
+  );
+  registrarIslas();
 }

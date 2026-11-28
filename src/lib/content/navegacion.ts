@@ -15,6 +15,46 @@ export interface Vecinas {
   siguiente?: FichaNav;
 }
 
+/** Lado hacia el que se navega, compartido por botones y swipe. */
+export type DireccionNav = "anterior" | "siguiente";
+
+/** Desplazamiento mínimo del dedo para considerar el gesto un swipe (px). */
+const UMBRAL_SWIPE = 64;
+/** Velocidad mínima del gesto (px/ms): descarta arrastres lentos de lectura. */
+const VELOCIDAD_SWIPE_MIN = 0.1;
+/** Un gesto más largo es una selección o un scroll, no un swipe. */
+const DURACION_GESTO_MAX = 800;
+
+/**
+ * Convierte el desplazamiento de un gesto táctil en una dirección de ficha.
+ * `dx`/`dy` son final menos inicio, en píxeles. Exige movimiento horizontal
+ * dominante para no robarle el scroll vertical al lector.
+ */
+export function direccionSwipe(
+  dx: number,
+  dy: number,
+): DireccionNav | undefined {
+  if (Math.abs(dx) < UMBRAL_SWIPE) return undefined;
+  if (Math.abs(dx) <= Math.abs(dy) * 1.5) return undefined;
+  return dx < 0 ? "siguiente" : "anterior";
+}
+
+/**
+ * Filtro completo del swipe: distancia, dominancia horizontal, velocidad y
+ * duración. La isla llama a esta función con el dedo ya levantado.
+ */
+export function esSwipeValido(
+  dx: number,
+  dy: number,
+  duracionMs: number,
+): DireccionNav | undefined {
+  if (duracionMs <= 0 || duracionMs > DURACION_GESTO_MAX) return undefined;
+  const direccion = direccionSwipe(dx, dy);
+  if (!direccion) return undefined;
+  if (Math.abs(dx) / duracionMs < VELOCIDAD_SWIPE_MIN) return undefined;
+  return direccion;
+}
+
 /**
  * Busca la ficha vecina anterior y la siguiente en `secuencia`.
  *
