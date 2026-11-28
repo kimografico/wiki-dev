@@ -394,6 +394,10 @@ class WikiNavegacion extends HTMLElement {
       .forEach((nodo) => nodo.remove());
     const vecina = document.importNode(plantilla, true) as HTMLElement;
     vecina.dataset.url = destino.url;
+    // El router vuelve al scroll 0 al intercambiar el body. Bajar la vecina lo
+    // que la página está desplazada deja su alta donde quedará tras el swap,
+    // así que el reinicio del scroll no se ve como un salto vertical.
+    vecina.style.transform = `translateY(${window.scrollY}px)`;
     const actual = track.querySelector<HTMLElement>("[data-ficha]");
     if (direccion === "anterior" && actual) track.insertBefore(vecina, actual);
     else track.appendChild(vecina);

@@ -1,6 +1,17 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "astro:transitions/client": fileURLToPath(
+        new URL(
+          "./src/scripts/__mocks__/astro-transitions-client.ts",
+          import.meta.url,
+        ),
+      ),
+    },
+  },
   test: {
     passWithNoTests: true,
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
