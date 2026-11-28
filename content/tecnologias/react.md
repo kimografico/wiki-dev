@@ -5,7 +5,7 @@ resumen: "Biblioteca de componentes con estado para interfaces interactivas; cu√
 categoria: framework
 tags: [frontend]
 alias: []
-relacionados: [arquitectura-de-islas, hidratacion, astro, virtual-dom]
+relacionados: [arquitectura-de-islas, hidratacion, astro, virtual-dom, react-hook-form, hookform-resolvers, sonner, lucide, recharts, motion, shadcn-ui]
 alternativas: [vue, angular, lit]
 web: https://react.dev
 fuentes: [https://react.dev/learn]

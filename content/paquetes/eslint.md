@@ -6,7 +6,7 @@ categoria: herramienta
 tags: [frontend, terminal, nivel-0]
 alias: []
 relacionados: [prettier, typescript, astro, ci-cd]
-alternativas: []
+alternativas: [oxlint]
 web: https://eslint.org
 npm: eslint
 fuentes: [https://eslint.org/docs/latest/]

@@ -5,7 +5,7 @@ resumen: Librería de validación y definición de esquemas que comprueba datos 
 categoria: datos-api
 tags: [frontend, backend]
 alias: []
-relacionados: [schema-first, typescript, frontmatter, content-collection]
+relacionados: [schema-first, typescript, frontmatter, content-collection, hookform-resolvers, react-hook-form]
 alternativas: []
 web: https://zod.dev
 npm: zod

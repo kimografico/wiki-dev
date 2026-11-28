@@ -5,7 +5,7 @@ resumen: "CSS de utilidades para componer estilos en el marcado con tokens consi
 categoria: estilos
 tags: [frontend]
 alias: [Tailwind]
-relacionados: [css, bootstrap, accesibilidad-web]
+relacionados: [css, bootstrap, accesibilidad-web, shadcn-ui]
 alternativas: [bootstrap, css]
 web: https://tailwindcss.com
 fuentes: [https://tailwindcss.com/docs]
