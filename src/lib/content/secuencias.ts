@@ -52,6 +52,7 @@ export const SECUENCIAS: Record<Coleccion, readonly string[]> = {
     "codigos-http",
     "componentizacion",
     "concurrencia",
+    "condicion-de-carrera",
     "content-collection",
     "convenciones-de-nombres",
     "cookies",

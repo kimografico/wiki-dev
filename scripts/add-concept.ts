@@ -255,6 +255,71 @@ export function conFechaDeAlta(contenido: string, fecha = new Date()): string {
   return contenido.replace(coincidencia[0], () => bloque);
 }
 
+/** Ruta del catálogo de orden editorial, relativa a la raíz del repo. */
+const RUTA_SECUENCIAS = join("src", "lib", "content", "secuencias.ts");
+
+/**
+ * Añade `slug` al final del array de `coleccion` en SECUENCIAS. Si ya está,
+ * no toca el archivo. Devuelve el contenido anterior para poder revertir.
+ */
+export async function anadirASecuencias(
+  raiz: string,
+  coleccion: string,
+  slug: string,
+): Promise<string | null> {
+  const ruta = join(raiz, RUTA_SECUENCIAS);
+  const anterior = await readFile(ruta, "utf8");
+  const slugEscapado = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patronArray = new RegExp(
+    `(  ${coleccion}: \\[[\\s\\S]*?)(\\n  \\],)`,
+    "m",
+  );
+  const coincidencia = patronArray.exec(anterior);
+  if (coincidencia) {
+    const cuerpo = coincidencia[1]!;
+    if (new RegExp(`"${slugEscapado}"`).test(cuerpo)) return null;
+    const siguiente = anterior.replace(patronArray, `$1,\n    "${slug}",$2`);
+    await writeFile(ruta, siguiente, "utf8");
+    return anterior;
+  }
+
+  const patronVacio = new RegExp(`(  ${coleccion}: \\[)\\],`, "m");
+  if (patronVacio.test(anterior)) {
+    if (new RegExp(`"${slugEscapado}"`).test(anterior)) return null;
+    const siguiente = anterior.replace(patronVacio, `$1\n    "${slug}",\n  ],`);
+    await writeFile(ruta, siguiente, "utf8");
+    return anterior;
+  }
+
+  throw new Error(
+    `No se encontró el array de "${coleccion}" en ${RUTA_SECUENCIAS}`,
+  );
+}
+
+/** Lee SECUENCIAS desde el archivo del repo para validar con el estado en disco. */
+export async function leerSecuencias(
+  raiz: string,
+): Promise<Record<string, string[]>> {
+  const texto = await readFile(join(raiz, RUTA_SECUENCIAS), "utf8");
+  const resultado: Record<string, string[]> = {};
+  for (const coleccion of COLECCIONES) {
+    const patron = new RegExp(`  ${coleccion}: \\[([\\s\\S]*?)\\n  \\],`, "m");
+    const vacio = new RegExp(`  ${coleccion}: \\[\\],`, "m");
+    if (vacio.test(texto)) {
+      resultado[coleccion] = [];
+      continue;
+    }
+    const m = patron.exec(texto);
+    if (!m) {
+      throw new Error(
+        `No se encontró el array de "${coleccion}" en ${RUTA_SECUENCIAS}`,
+      );
+    }
+    resultado[coleccion] = [...m[1]!.matchAll(/"([^"]+)"/g)].map((x) => x[1]!);
+  }
+  return resultado;
+}
+
 /** Genera, valida y escribe la entrada bajo `raiz` (repo; por defecto "."). */
 export async function main(raiz = "."): Promise<void> {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -313,9 +378,24 @@ export async function main(raiz = "."): Promise<void> {
     const contenido = conFechaDeAlta(salida.contenido);
     await writeFile(ruta, contenido, "utf8");
 
-    const { errores } = await validarContenido(contentDir);
-    const mios = errores.filter((e) => e.includes(ruta));
-    if (mios.length === 0) {
+    // El orden editorial (SECUENCIAS) es código: hay que mantenerlo al alta.
+    const secuenciasAnterior = await anadirASecuencias(
+      raiz,
+      salida.coleccion,
+      salida.slug,
+    );
+    const secuencias = await leerSecuencias(raiz);
+
+    const { errores } = await validarContenido(contentDir, { secuencias });
+    const bloqueantes = errores.filter((e) => {
+      if (e.includes(ruta)) return true;
+      if (!e.includes("SECUENCIAS")) return false;
+      // "falta X en SECUENCIAS" de otro slug preexistente no lo causamos nosotros.
+      const faltaOtro = /^.+: falta "(.+)" en SECUENCIAS$/.exec(e);
+      if (faltaOtro && faltaOtro[1] !== salida.slug) return false;
+      return true;
+    });
+    if (bloqueantes.length === 0) {
       if (process.env.GITHUB_OUTPUT) {
         await appendFile(
           process.env.GITHUB_OUTPUT,
@@ -327,7 +407,10 @@ export async function main(raiz = "."): Promise<void> {
     }
 
     await unlink(ruta); // no dejar contenido inválido en el árbol
-    feedback = mios.join("\n");
+    if (secuenciasAnterior !== null) {
+      await writeFile(join(raiz, RUTA_SECUENCIAS), secuenciasAnterior, "utf8");
+    }
+    feedback = bloqueantes.join("\n");
     console.error(`Validación fallida:\n${feedback}`);
   }
 
