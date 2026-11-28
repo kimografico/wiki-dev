@@ -4,7 +4,7 @@ resumen: "Principio por el que un valor no se modifica después de crearse: los 
 categoria: concepto
 tags: ["frontend"]
 alias: []
-relacionados: [gestion-de-estado, reactividad, spread-rest, array]
+relacionados: [gestion-de-estado, reactividad, spread-rest, array, funcion-pura, determinismo, idempotencia]
 fuentes: []
 autoenlace: true
 ---
@@ -31,4 +31,8 @@ const actualizada = nueva.map((item) =>
 
 ## Se confunde con
 
-Con `const`: evita reasignar la variable, no congela el objeto. Con `Object.freeze`: congela solo el primer nivel, igual que el spread. Con pureza: una función pura no produce efectos; la inmutabilidad es propiedad de los datos. En gestión de estado y reactividad, de ella depende detectar cambios.
+Con `const`: evita reasignar la variable, no congela el objeto. Con `Object.freeze`: congela solo el primer nivel, igual que el spread. Con Función pura: una función pura no produce efectos; la inmutabilidad es propiedad de los datos. En gestión de estado y reactividad, de ella depende detectar cambios.
+
+La confusión más persistente es con Idempotencia. La inmutabilidad describe un **valor** que no cambia sin crear uno nuevo; la idempotencia describe una **operación** que puede repetirse sin alterar su efecto intencionado. Un `PUT` es idempotente y cambia el estado del servidor, así que no es inmutable. Al revés, copiar un array es inmutable pero no tiene nada que ver con reintentos.
+
+También se confunde con Determinismo: una función puede ser determinista y mutar su argumento, devolviendo siempre lo mismo mientras deja el valor original alterado. Para que una función sea pura hacen falta las dos cosas: resultado estable y datos sin mutar.

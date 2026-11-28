@@ -110,10 +110,10 @@ El agente `builder` de opencode no forma parte de esta especificación: lo usa e
 - **Skills:** `resolver-duda` (principal), `anadir-entrada`, `redactar-orientado-a-duda`, `enlazar-entradas`, `validar-contenido`.
 - **Puede invocar:** `content-researcher`, `content-reviewer`.
 - **Permisos:**
-  - Editar: solo `content/**`.
+  - Editar: `content/**` y `src/lib/content/secuencias.ts` (alta de slugs de entradas nuevas).
   - Leer: el repositorio, incluidas las plantillas de `specs/plantillas/` y `src/content.config.ts`.
   - Ejecutar: `npm run validate` y búsquedas de lectura (`grep`/`ls`).
-  - Prohibido: tocar `src/`, `scripts/`, `README.md`, configuración ni archivos de sistema; ejecutar tests; `git commit`/`push`; `--no-verify`; borrar entradas sin petición explícita.
+  - Prohibido: tocar el resto de `src/`, `scripts/`, `README.md`, configuración ni archivos de sistema; ejecutar tests; `git commit`/`push`; `--no-verify`; borrar entradas sin petición explícita.
 - **Límites:** no inventa fuentes; si no puede verificar un dato, lo omite o lo lista como pendiente en el informe.
 
 ### 4.2 `content-researcher`
@@ -150,7 +150,7 @@ El agente `builder` de opencode no forma parte de esta especificación: lo usa e
 ---
 description: Convierte una duda en entradas de la wiki. Úsalo cuando el autor plantee una pregunta conceptual.
 mode: primary
-# permisos: editar solo content/**; bash limitado a validate (verificar sintaxis vigente de opencode)
+# permisos: editar content/** y src/lib/content/secuencias.ts; bash limitado a validate (verificar sintaxis vigente de opencode)
 ---
 
 Eres el curador de una wiki de programación para juniors.
