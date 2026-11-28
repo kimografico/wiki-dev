@@ -4,7 +4,7 @@ resumen: "Biblioteca de React para obtener datos remotos con cach√©, revalidaci√
 categoria: estado
 tags: ["frontend"]
 alias: []
-relacionados: ["tanstack", "gestion-de-estado", "estado-local-frente-a-estado-de-servidor"]
+relacionados: ["tanstack", "gestion-de-estado", "estado-local-frente-a-estado-de-servidor", "axios"]
 fuentes: ["https://swr.vercel.app/"]
 autoenlace: true
 alternativas: ["tanstack"]
