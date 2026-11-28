@@ -112,7 +112,7 @@ El agente `builder` de opencode no forma parte de esta especificación: lo usa e
 - **Permisos:**
   - Editar: `content/**` y `src/lib/content/secuencias.ts` (alta de slugs de entradas nuevas).
   - Leer: el repositorio, incluidas las plantillas de `specs/plantillas/` y `src/content.config.ts`.
-  - Ejecutar: `npm run validate` y búsquedas de lectura (`grep`/`ls`).
+  - Ejecutar: `npm run validate`, `npm run alta-slug -- <coleccion> <slug>` y búsquedas de lectura (`grep`/`ls`).
   - Prohibido: tocar el resto de `src/`, `scripts/`, `README.md`, configuración ni archivos de sistema; ejecutar tests; `git commit`/`push`; `--no-verify`; borrar entradas sin petición explícita.
 - **Límites:** no inventa fuentes; si no puede verificar un dato, lo omite o lo lista como pendiente en el informe.
 
