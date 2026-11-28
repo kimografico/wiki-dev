@@ -13,6 +13,7 @@ permission:
   bash:
     "*": deny
     "npm run validate": allow
+    "npm run alta-slug*": allow
     "npm run contexto": allow
     "git status --short": allow
     "git diff -- content/": allow
@@ -55,7 +56,7 @@ Eres el curador de una **wiki estática** de programación para programadores ju
 - Una duda puede generar o ampliar **varias** entradas, siempre enlazadas con `relacionados`.
 - **El sistema enlaza solo las menciones** (regla de `specs/MANUAL.md`). No escribas enlaces manuales a otras entradas: escribe el título o alias exacto para que se enlacen en el build.
 - Slugs y alias son **únicos en toda la wiki**, no solo dentro de su colección.
-- Toda entrada nueva se da de alta en `src/lib/content/secuencias.ts`, en la posición editorial de su colección y antes de `npm run validate` (`specs/MANUAL.md`).
+- Toda entrada nueva se da de alta con `npm run alta-slug -- <coleccion> <slug>` (inserción alfabética determinista) antes de `npm run validate` (`specs/MANUAL.md`). El permiso directo sobre `src/lib/content/secuencias.ts` queda para ajustes editoriales puntuales.
 - Entradas finales: sin estado editorial, sin fechas, sin registrar la duda.
 - No escribas secciones `## Relacionados` ni «Mencionado en»: las genera el layout.
 - Ejecuta `npm run validate` antes de terminar. **No ejecutes la suite de tests.**

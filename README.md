@@ -115,7 +115,8 @@ La skill `resolver-duda` orquesta el flujo «de la duda a la entrada» (reglas c
 2. Invoca a `content-researcher` para reunir fuentes oficiales.
 3. Redacta con `anadir-entrada` y `redactar-orientado-a-duda`, enlaza con
    `enlazar-entradas` y revisa con `content-reviewer` (máximo 2 rondas).
-4. Ejecuta `npm run validate` e informa de entradas creadas, ampliadas y pendientes.
+4. Da de alta cada slug con `npm run alta-slug -- <coleccion> <slug>` (orden alfabético),
+   ejecuta `npm run validate` e informa de entradas creadas, ampliadas y pendientes.
 
 Hasta 3 archivos afectados actúa directamente; con más, muestra un plan y espera
 confirmación. El resultado es un artículo autónomo (nunca formato pregunta/respuesta), sin

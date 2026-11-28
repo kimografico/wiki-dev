@@ -287,6 +287,7 @@ src/
 
 scripts/
   validate-content.ts          # Enlaces rotos, slugs duplicados, referencias, secciones
+  add-concept.ts               # Generación desde Telegram; --slug da de alta en SECUENCIAS
 
 specs/                         # Estos documentos
   plantillas/                  # Una por tipo de entrada (la usa la skill anadir-entrada)
@@ -301,7 +302,7 @@ specs/                         # Estos documentos
 
 ### Reglas
 - Una feature **no importa** de otra feature. Lo compartido sube a `components/` o `lib/`. Por ejemplo, las preferencias del lector actúan sobre el atributo `data-slug` que ponen los componentes compartidos, sin importar de las demás features.
-- `content/` queda fuera de `src/` para que los agentes trabajen solo ahí, sin riesgo de tocar código.
+- `content/` queda fuera de `src/` para que los agentes trabajen solo ahí, sin riesgo de tocar código. Única excepción: `src/lib/content/secuencias.ts`, que el curador actualiza con `npm run alta-slug`.
 - Los archivos de sistema (`.github/`, `.husky/`, `.opencode/`) no los editan los agentes del proyecto.
 
 ---

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   anadirASecuencias,
+  anadirSlug,
   comprobar,
   conFechaDeAlta,
   construirSystem,
@@ -271,6 +272,54 @@ describe("anadirASecuencias", () => {
     raices.push(raiz);
     await expect(anadirASecuencias(raiz, "inexistente", "x")).rejects.toThrow(
       'No se encontró el array de "inexistente"',
+    );
+  });
+});
+
+describe("alta-slug en orden alfabético", () => {
+  async function conSlugs(
+    slugs: string[],
+  ): Promise<{ raiz: string; ruta: string }> {
+    const raiz = await crearRepo();
+    raices.push(raiz);
+    const ruta = join(raiz, "src/lib/content/secuencias.ts");
+    const lineas = slugs.map((slug) => `    "${slug}",`).join("\n");
+    await writeFile(
+      ruta,
+      `export const SECUENCIAS = {\n  glosario: [\n${lineas}\n  ],\n};\n`,
+    );
+    return { raiz, ruta };
+  }
+
+  it("inserta el slug entre sus vecinos alfabéticos", async () => {
+    const { raiz, ruta } = await conSlugs(["alpha", "gamma"]);
+    await anadirSlug("glosario", "beta", raiz);
+    expect(await readFile(ruta, "utf8")).toContain(
+      '    "alpha",\n    "beta",\n    "gamma",',
+    );
+  });
+
+  it("añade al final cuando el slug va después de todos", async () => {
+    const { raiz, ruta } = await conSlugs(["alpha", "beta"]);
+    await anadirSlug("glosario", "gamma", raiz);
+    expect(await readFile(ruta, "utf8")).toContain(
+      '    "alpha",\n    "beta",\n    "gamma",',
+    );
+  });
+
+  it("no duplica un slug ya presente", async () => {
+    const { raiz, ruta } = await conSlugs(["alpha", "beta", "gamma"]);
+    await anadirSlug("glosario", "beta", raiz);
+    expect((await readFile(ruta, "utf8")).match(/"beta"/g)).toHaveLength(1);
+  });
+
+  it("rechaza una colección o un slug inválidos", async () => {
+    const { raiz } = await conSlugs([]);
+    await expect(anadirSlug("inexistente", "x", raiz)).rejects.toThrow(
+      "Colección",
+    );
+    await expect(anadirSlug("glosario", "Mayúsculas", raiz)).rejects.toThrow(
+      "Slug",
     );
   });
 });

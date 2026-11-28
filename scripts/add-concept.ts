@@ -15,6 +15,9 @@
 //
 // Requiere GEMINI_API_KEY y el prompt en argv[2] o en la env PROMPT.
 // Escribe `ruta=`, `coleccion=`, `slug=` y `categoria=` en GITHUB_OUTPUT si existe.
+//
+// Modo sin API: `node scripts/add-concept.ts --slug <coleccion> <slug>` da de alta
+// un slug en SECUENCIAS en orden alfabético, sin crear entrada ni llamar a Gemini.
 import {
   appendFile,
   access,
@@ -259,13 +262,15 @@ export function conFechaDeAlta(contenido: string, fecha = new Date()): string {
 const RUTA_SECUENCIAS = join("src", "lib", "content", "secuencias.ts");
 
 /**
- * Añade `slug` al final del array de `coleccion` en SECUENCIAS. Si ya está,
- * no toca el archivo. Devuelve el contenido anterior para poder revertir.
+ * Añade `slug` al array de `coleccion` en SECUENCIAS: al final por defecto
+ * (bot) o en orden alfabético si se pide. Si ya está, no toca el archivo.
+ * Devuelve el contenido anterior para poder revertir.
  */
 export async function anadirASecuencias(
   raiz: string,
   coleccion: string,
   slug: string,
+  orden: "final" | "alfabetico" = "final",
 ): Promise<string | null> {
   const ruta = join(raiz, RUTA_SECUENCIAS);
   const anterior = await readFile(ruta, "utf8");
@@ -278,7 +283,18 @@ export async function anadirASecuencias(
   if (coincidencia) {
     const cuerpo = coincidencia[1]!;
     if (new RegExp(`"${slugEscapado}"`).test(cuerpo)) return null;
-    const siguiente = anterior.replace(patronArray, `$1,\n    "${slug}",$2`);
+    const posterior =
+      orden === "alfabetico"
+        ? [...cuerpo.matchAll(/"([^"]+)"/g)]
+            .map((m) => m[1]!)
+            .find((actual) => actual > slug)
+        : undefined;
+    const siguiente = posterior
+      ? anterior.replace(
+          `    "${posterior}",`,
+          () => `    "${slug}",\n    "${posterior}",`,
+        )
+      : anterior.replace(patronArray, `$1\n    "${slug}",$2`);
     await writeFile(ruta, siguiente, "utf8");
     return anterior;
   }
@@ -318,6 +334,22 @@ export async function leerSecuencias(
     resultado[coleccion] = [...m[1]!.matchAll(/"([^"]+)"/g)].map((x) => x[1]!);
   }
   return resultado;
+}
+
+/** Da de alta un slug en SECUENCIAS en orden alfabético, sin API ni entrada. */
+export async function anadirSlug(
+  coleccion: string,
+  slug: string,
+  raiz = ".",
+): Promise<void> {
+  const problema = comprobar({ coleccion, slug, contenido: "" });
+  if (problema) throw new Error(problema);
+  const anterior = await anadirASecuencias(raiz, coleccion, slug, "alfabetico");
+  console.log(
+    anterior === null
+      ? `${coleccion}/${slug} ya está en SECUENCIAS`
+      : `${coleccion}/${slug} añadido en orden alfabético`,
+  );
 }
 
 /** Genera, valida y escribe la entrada bajo `raiz` (repo; por defecto "."). */
@@ -442,7 +474,11 @@ const esEjecucionDirecta =
 
 if (esEjecucionDirecta) {
   try {
-    await main();
+    if (process.argv[2] === "--slug") {
+      await anadirSlug(process.argv[3] ?? "", process.argv[4] ?? "");
+    } else {
+      await main();
+    }
   } catch (error) {
     await guardarError(error);
     throw error;
