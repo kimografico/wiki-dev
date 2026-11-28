@@ -426,6 +426,26 @@ pre {
   height: 100%;
 }
 
+/* ---- Carrusel táctil entre fichas (RF-14) ----
+ * El swipe monta aquí la ficha vecina, ya descargada, para que durante el
+ * gesto se vean las dos. `main` recorta el desbordamiento mientras dura el
+ * carrusel; el track se desplaza y la navegación real ocurre al soltar.
+ */
+.carrusel-activo {
+  overflow: hidden;
+}
+
+.ficha-carrusel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.ficha-carrusel > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
 /* ---- Transición nativa entre fichas (RF-14) ----
  * Astro mueve el viewport con `root`, el único grupo que la UA captura con la
  * geometría de la ventana. Al no dar nombre a `<body>` ni a `<html>`, no hay
@@ -502,6 +522,18 @@ pre {
 
 [data-astro-transition="back"]::view-transition-new(root) {
   animation-name: wiki-ficha-entrar-izquierda;
+}
+
+/* ---- Swipe: sin transición nativa (RF-14) ----
+ * El carrusel ya muestra la vecina durante el arrastre; una segunda animación
+ * de Astro sobre el snapshot duplica el movimiento. `before-preparation` pone
+ * `direction = "swipe"` solo en el swipe; Astro escribe ese valor en
+ * `data-astro-transition`, un atributo que conserva al intercambiar el <html>.
+ * Los botones siguen con "forward"/"back" y, por tanto, con su animación.
+ */
+html[data-astro-transition="swipe"]::view-transition-old(root),
+html[data-astro-transition="swipe"]::view-transition-new(root) {
+  animation: none !important;
 }
 
 /* Barra de desplazamiento elegante */
