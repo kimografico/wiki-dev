@@ -426,6 +426,84 @@ pre {
   height: 100%;
 }
 
+/* ---- Transición nativa entre fichas (RF-14) ----
+ * Astro mueve el viewport con `root`, el único grupo que la UA captura con la
+ * geometría de la ventana. Al no dar nombre a `<body>` ni a `<html>`, no hay
+ * interpolación de geometría cuando el router reinicia el scroll: la pantalla
+ * no «vuelve hacia arriba», solo se desliza en horizontal. El swipe fuerza
+ * "back" para que la ficha anterior entre desde la izquierda.
+ */
+@keyframes wiki-ficha-salir-izquierda {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes wiki-ficha-entrar-derecha {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes wiki-ficha-salir-derecha {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes wiki-ficha-entrar-izquierda {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+::view-transition-old(root) {
+  animation-name: wiki-ficha-salir-izquierda;
+}
+
+::view-transition-new(root) {
+  animation-name: wiki-ficha-entrar-derecha;
+}
+
+[data-astro-transition="back"]::view-transition-old(root) {
+  animation-name: wiki-ficha-salir-derecha;
+}
+
+[data-astro-transition="back"]::view-transition-new(root) {
+  animation-name: wiki-ficha-entrar-izquierda;
+}
+
 /* Barra de desplazamiento elegante */
 ::-webkit-scrollbar {
   width: 8px;

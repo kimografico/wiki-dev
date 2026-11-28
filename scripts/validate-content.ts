@@ -3,8 +3,10 @@
 // Falla si hay: esquema inválido, slug duplicado (global), referencias a
 // entradas inexistentes, enlaces internos rotos, secciones obligatorias
 // ausentes, `## Relacionados`/`## Mencionado en` escritos en el cuerpo, alias en
-// conflicto o etiquetas fuera del catálogo. Avisa, sin fallar, de las entradas
-// por debajo del mínimo de palabras (MANUAL.md).
+// conflicto, etiquetas fuera del catálogo o discrepancias con `SECUENCIAS`
+// (RF-14). Avisa, sin fallar, de las entradas por debajo del mínimo de palabras
+// (MANUAL.md). `WIKI_VALIDAR_ORDEN=0` desactiva solo la comprobación del orden
+// en la ejecución directa (lo usan los tests con raíces temporales).
 //
 // Reutiliza los esquemas de `src/lib/content/esquemas.ts` (única fuente de
 // verdad) y lee el frontmatter con `gray-matter`, sin depender de Astro.
@@ -14,6 +16,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import matter from "gray-matter";
 import { archivosMarkdown } from "../src/lib/content/archivos.ts";
+import { validarSecuencias } from "../src/lib/content/secuencias.ts";
 import {
   CAMPOS_RELACION,
   COLECCIONES,
@@ -83,9 +86,18 @@ export interface ResultadoValidacion {
   entradas: EntradaLeida[];
 }
 
+export interface OpcionesValidacion {
+  /**
+   * Comprueba que `SECUENCIAS` describe exactamente el contenido de la raíz.
+   * Se desactiva en los fixtures de test, que solo contienen unas pocas fichas.
+   */
+  validarOrden?: boolean;
+}
+
 /** Valida todo el contenido bajo `raiz` y devuelve los errores encontrados. */
 export async function validarContenido(
   raiz = "content",
+  { validarOrden = true }: OpcionesValidacion = {},
 ): Promise<ResultadoValidacion> {
   const errores: string[] = [];
   const avisos: string[] = [];
@@ -149,6 +161,15 @@ export async function validarContenido(
     } else {
       porSlug.set(entrada.slug, entrada);
     }
+  }
+
+  // Orden editorial explícito: sin huecos ni slugs inventados (RF-14).
+  if (validarOrden) {
+    const porColeccion: Record<string, string[]> = {};
+    for (const entrada of entradas) {
+      (porColeccion[entrada.coleccion] ??= []).push(entrada.slug);
+    }
+    errores.push(...validarSecuencias(porColeccion));
   }
 
   // Alias en conflicto con otro alias, slug o título (RF-10).
@@ -242,7 +263,9 @@ const esEjecucionDirecta =
     new URL(`file://${process.argv[1].replace(/\\/g, "/")}`).href;
 
 if (esEjecucionDirecta) {
-  const { errores, avisos } = await validarContenido();
+  const { errores, avisos } = await validarContenido("content", {
+    validarOrden: process.env.WIKI_VALIDAR_ORDEN !== "0",
+  });
   if (errores.length > 0) {
     console.error(`Validación de contenido: ${errores.length} problema(s)\n`);
     for (const error of errores) console.error(`  ✗ ${error}`);
