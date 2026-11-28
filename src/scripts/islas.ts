@@ -4,12 +4,16 @@
 // REACT+VITE: cada isla llamaría a `hydrateRoot` sobre su propio contenedor.
 
 import { navigate } from "astro:transitions/client";
-import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
+import type {
+  TransitionBeforePreparationEvent,
+  TransitionBeforeSwapEvent,
+} from "astro:transitions/client";
 import { CATALOGO } from "../lib/content/catalogo.ts";
 import type { Coleccion } from "../lib/content/esquemas.ts";
 import {
   esSwipeValido,
   vecinas,
+  type DireccionNav,
   type FichaNav,
   type Vecinas,
 } from "../lib/content/navegacion.ts";
@@ -42,6 +46,23 @@ interface Resultado {
 
 let registrado = false;
 let navegacionRegistrada = false;
+
+/** HTML completo de las vecinas ya descargadas, listo para `navigate()`. */
+const htmlVecinas = new Map<string, string>();
+
+/** Movimiento mínimo para decidir si el dedo va en horizontal o vertical. */
+const UMBRAL_EJE_PX = 8;
+/** Al no haber vecina, el contenido cede pero no se va del todo. */
+const RESISTENCIA_EXTREMO = 0.3;
+/** Duración de la salida manual previa a `navigate()` y del retorno. */
+const DURACION_SALIDA_MS = 200;
+
+function reduceMovimiento(): boolean {
+  return (
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 /**
  * Zonas donde el dedo manda desplazar o interactuar, no navegar: enlaces,
@@ -204,16 +225,26 @@ class WikiAprendida extends HTMLElement {
 
 /**
  * Par de botones y swipe horizontal entre fichas. El HTML de partida ya trae
- * los vecinos inmediatos; esta isla los ajusta cuando cambian las preferencias
- * y navega con `navigate()`, para que la transición nativa de Astro mueva la
- * pantalla y la URL siga siendo real (RF-14).
+ * los vecinos inmediatos; esta isla los ajusta cuando cambian las preferencias.
+ * Durante el gesto monta en un carrusel la vecina ya precargada, para que se
+ * vean las dos fichas, y al soltar termina el movimiento antes de `navigate()`.
  */
 class WikiNavegacion extends HTMLElement {
   private control?: AbortController;
   private secuencia: FichaNav[] = [];
   private destinos: Vecinas = {};
+  private paneles = new Map<string, HTMLElement>();
+  private cargas = new Map<string, Promise<void>>();
   private navegando = false;
-  private inicio?: { x: number; y: number; tiempo: number };
+  /** Desplazamiento inicial del track: -paso si la vecina va antes. */
+  private baseCarrusel = 0;
+  private temporizador?: number;
+  private inicio?: {
+    x: number;
+    y: number;
+    tiempo: number;
+    eje: "x" | "y" | null;
+  };
 
   connectedCallback() {
     const crudo =
@@ -236,7 +267,12 @@ class WikiNavegacion extends HTMLElement {
       signal,
       passive: true,
     });
-    // No pasivo: si el gesto navega, cancelamos el scroll y el clic del dedo.
+    // No pasivo: en cuanto el eje es horizontal, paramos el scroll del dedo.
+    document.addEventListener("touchmove", this.alMover, {
+      signal,
+      passive: false,
+    });
+    // No pasivo: si el gesto navega, cancelamos el clic del dedo.
     document.addEventListener("touchend", this.alSoltar, {
       signal,
       passive: false,
@@ -249,28 +285,225 @@ class WikiNavegacion extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.cancelarTemporizador();
     this.control?.abort();
   }
+
+  private cancelarTemporizador() {
+    if (this.temporizador === undefined) return;
+    window.clearTimeout(this.temporizador);
+    this.temporizador = undefined;
+  }
+
+  /** Encadena la salida manual con `navigate()` sin solapar animaciones. */
+  private programar(accion: () => void) {
+    this.cancelarTemporizador();
+    this.temporizador = window.setTimeout(() => {
+      this.temporizador = undefined;
+      accion();
+    }, DURACION_SALIDA_MS);
+  }
+
+  /** Navegación real: `info` fija la dirección de la transición de Astro. */
+  private navegar(destino: FichaNav, direccion: DireccionNav) {
+    this.navegando = true;
+    void navigate(destino.url, { info: direccion, sourceElement: this }).catch(
+      this.restablecer,
+    );
+  }
+
+  /** Descarga las vecinas en paralelo y una sola vez por URL. */
+  private async precargarVecinas() {
+    if (reduceMovimiento() || !this.control) return;
+    const cargas: Promise<void>[] = [];
+    for (const destino of Object.values(this.destinos)) {
+      if (!destino || this.paneles.has(destino.url)) continue;
+      let carga = this.cargas.get(destino.url);
+      if (!carga) {
+        carga = fetch(destino.url, {
+          cache: "force-cache",
+          signal: this.control.signal,
+        })
+          .then((respuesta) => (respuesta.ok ? respuesta.text() : ""))
+          .then((html) => {
+            if (!html) return;
+            htmlVecinas.set(new URL(destino.url, location.href).href, html);
+            const documento = new DOMParser().parseFromString(
+              html,
+              "text/html",
+            );
+            const panel = documento.querySelector<HTMLElement>(
+              "#contenido [data-ficha]",
+            );
+            if (!panel) return;
+            // La vecina es solo una vista previa: sin scripts, sin ids
+            // duplicados y sin islas que escuchen document.
+            panel
+              .querySelectorAll("script")
+              .forEach((script) => script.remove());
+            panel
+              .querySelectorAll("[id]")
+              .forEach((nodo) => nodo.removeAttribute("id"));
+            panel.removeAttribute("data-ficha");
+            panel.setAttribute("data-ficha-vecina", "");
+            panel.dataset.url = destino.url;
+            panel.setAttribute("inert", "");
+            panel.setAttribute("aria-hidden", "true");
+            this.paneles.set(destino.url, panel);
+          })
+          .catch(() => undefined)
+          .finally(() => this.cargas.delete(destino.url));
+        this.cargas.set(destino.url, carga);
+      }
+      cargas.push(carga);
+    }
+    await Promise.all(cargas);
+  }
+
+  /** Envuelve la ficha actual en el track del carrusel, una sola vez. */
+  private asegurarCarrusel(): HTMLElement | null {
+    const main = document.getElementById("contenido");
+    const actual = main?.querySelector<HTMLElement>("[data-ficha]");
+    if (!main || !actual) return null;
+    let track = actual.parentElement;
+    if (!track?.classList.contains("ficha-carrusel")) {
+      track = document.createElement("div");
+      track.className = "ficha-carrusel";
+      main.insertBefore(track, actual);
+      track.appendChild(actual);
+      main.classList.add("carrusel-activo");
+    }
+    return track;
+  }
+
+  /**
+   * Coloca la vecina antes o después según el lado hacia el que se arrastra.
+   * Devuelve false si aún no está descargada: no hay panel que mostrar.
+   */
+  private asegurarVecina(direccion: DireccionNav, destino: FichaNav): boolean {
+    const plantilla = this.paneles.get(destino.url);
+    const track = plantilla ? this.asegurarCarrusel() : null;
+    if (!plantilla || !track) {
+      this.baseCarrusel = 0;
+      return false;
+    }
+    // Se recoloca en cada movimiento: así un cambio de sentido dentro del
+    // mismo gesto mueve la vecina al lado correcto.
+    track
+      .querySelectorAll("[data-ficha-vecina]")
+      .forEach((nodo) => nodo.remove());
+    const vecina = document.importNode(plantilla, true) as HTMLElement;
+    vecina.dataset.url = destino.url;
+    const actual = track.querySelector<HTMLElement>("[data-ficha]");
+    if (direccion === "anterior" && actual) track.insertBefore(vecina, actual);
+    else track.appendChild(vecina);
+    // Si la vecina va antes, el track arranca ya desplazado a la izquierda;
+    // de lo contrario al arrastrar hacia la derecha quedaría un hueco.
+    this.baseCarrusel = direccion === "anterior" ? -this.paso() : 0;
+    return true;
+  }
+
+  /** Ancho de una ficha más el hueco: lo que hay que desplazar el track. */
+  private paso(): number {
+    const actual = document.querySelector<HTMLElement>(
+      ".ficha-carrusel > [data-ficha]",
+    );
+    const track = actual?.parentElement;
+    if (!actual || !track) return window.innerWidth;
+    const hueco = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return actual.getBoundingClientRect().width + hueco;
+  }
+
+  private moverCarrusel(dx: number, animar = false) {
+    const actual = document.querySelector<HTMLElement>(
+      ".ficha-carrusel > [data-ficha]",
+    );
+    const track = actual?.parentElement;
+    if (!track) return;
+    track.style.transition = animar
+      ? "transform var(--dur-2) var(--ease-out)"
+      : "none";
+    track.style.transform = `translate3d(${dx}px, 0, 0)`;
+  }
+
+  private limpiarCarrusel = () => {
+    this.baseCarrusel = 0;
+    const track = document.querySelector<HTMLElement>(".ficha-carrusel");
+    const main = document.getElementById("contenido");
+    if (!track || !main) return;
+    const actual = track.querySelector<HTMLElement>("[data-ficha]");
+    if (actual) main.insertBefore(actual, track);
+    track.remove();
+    main.classList.remove("carrusel-activo");
+  };
+
+  private restablecer = () => {
+    this.navegando = false;
+    this.limpiarCarrusel();
+  };
 
   private alCambioPagina = (evento: PageTransitionEvent) => {
     if (!evento.persisted) return;
     // bfcache restaura el estado: el swipe vuelve a estar disponible.
     this.navegando = false;
     this.inicio = undefined;
+    this.cancelarTemporizador();
+    this.limpiarCarrusel();
     this.sincronizar();
   };
 
   /** Guarda el inicio del gesto solo si no es multitouch ni zona excluida. */
   private alTocar = (evento: TouchEvent) => {
-    this.inicio = undefined;
-    if (this.navegando || evento.touches.length !== 1) return;
+    if (this.navegando || evento.touches.length !== 1) {
+      this.alCancelar();
+      return;
+    }
     const toque = evento.touches[0]!;
-    if (esZonaExcluida(toque.target)) return;
+    if (esZonaExcluida(toque.target)) {
+      this.alCancelar();
+      return;
+    }
+    this.cancelarTemporizador();
+    // Si la precarga inicial aún no terminó (o se canceló), se reintenta aquí.
+    void this.precargarVecinas();
     this.inicio = {
       x: toque.clientX,
       y: toque.clientY,
       tiempo: Date.now(),
+      eje: null,
     };
+  };
+
+  /** Sigue al dedo en horizontal; en vertical deja que la página se desplace. */
+  private alMover = (evento: TouchEvent) => {
+    const inicio = this.inicio;
+    if (!inicio || this.navegando || evento.touches.length !== 1) return;
+
+    const toque = evento.touches[0]!;
+    const mx = toque.clientX - inicio.x;
+    const my = toque.clientY - inicio.y;
+    if (
+      inicio.eje === null &&
+      (Math.abs(mx) > UMBRAL_EJE_PX || Math.abs(my) > UMBRAL_EJE_PX)
+    ) {
+      inicio.eje = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+    }
+    if (inicio.eje !== "x") return;
+    // Sin animación no se arrastra nada, pero el swipe sigue navegando al soltar.
+    if (reduceMovimiento()) return;
+
+    evento.preventDefault();
+    this.asegurarCarrusel();
+    const direccion = mx < 0 ? "siguiente" : "anterior";
+    const destino = this.destinos[direccion];
+    const conVecina = destino ? this.asegurarVecina(direccion, destino) : false;
+    if (!conVecina) this.baseCarrusel = 0;
+    const paso = this.paso();
+    // Sin vecina todavía, el contenido cede pero no deja un hueco negro.
+    const desplazamiento = conVecina ? mx : mx * RESISTENCIA_EXTREMO;
+    this.moverCarrusel(
+      this.baseCarrusel + Math.max(-paso, Math.min(paso, desplazamiento)),
+    );
   };
 
   /** Con el dedo levantado, decide si el gesto es un swipe navegable. */
@@ -278,6 +511,7 @@ class WikiNavegacion extends HTMLElement {
     const inicio = this.inicio;
     this.inicio = undefined;
     if (!inicio || this.navegando || evento.changedTouches.length !== 1) return;
+    if (inicio.eje !== "x") return;
 
     const fin = evento.changedTouches[0]!;
     const direccion = esSwipeValido(
@@ -286,21 +520,55 @@ class WikiNavegacion extends HTMLElement {
       Date.now() - inicio.tiempo,
     );
     const destino = direccion ? this.destinos[direccion] : undefined;
-    if (!direccion || !destino) return;
-
-    this.navegando = true;
-    // Que el navegador no convierta el dedo en scroll ni en un clic extra.
+    // Que el navegador no convierta el dedo en un clic extra.
     evento.preventDefault();
-    // `info` llega al lifecycle de Astro y fija la dirección de la animación.
-    void navigate(destino.url, { info: direccion, sourceElement: this }).catch(
-      () => {
-        this.navegando = false;
-      },
-    );
+
+    if (reduceMovimiento()) {
+      if (direccion && destino) this.navegar(destino, direccion);
+      return;
+    }
+
+    if (!direccion || !destino) {
+      this.moverCarrusel(0, true);
+      this.programar(this.limpiarCarrusel);
+      return;
+    }
+
+    // Bloquea nuevos gestos mientras termina la descarga de la vecina.
+    this.navegando = true;
+    void this.salirConVecina(destino, direccion);
   };
+
+  /**
+   * Espera la descarga ya en curso antes de desplazar el track, para que la
+   * vecina esté en pantalla en el momento de navegar. Si falla, se navega sin
+   * arrastre en lugar de dejar un hueco.
+   */
+  private async salirConVecina(destino: FichaNav, direccion: DireccionNav) {
+    const carga = this.cargas.get(destino.url);
+    if (carga) {
+      // Tope para no bloquear el gesto si la red se cuelga: sin vecina se
+      // navega igual, solo que sin arrastre.
+      await Promise.race([
+        carga,
+        new Promise<void>((res) => window.setTimeout(res, 1000)),
+      ]);
+    }
+    const conVecina = this.asegurarVecina(direccion, destino);
+    if (conVecina) {
+      const avance = direccion === "siguiente" ? -this.paso() : this.paso();
+      this.moverCarrusel(this.baseCarrusel + avance, true);
+      this.programar(() => this.navegar(destino, direccion));
+    } else {
+      this.navegar(destino, direccion);
+    }
+  }
 
   private alCancelar = () => {
     this.inicio = undefined;
+    if (this.navegando) return;
+    this.cancelarTemporizador();
+    this.limpiarCarrusel();
   };
 
   private sincronizar = () => {
@@ -313,6 +581,7 @@ class WikiNavegacion extends HTMLElement {
       leerAprendidas(),
       leerSoloPendientes(),
     );
+    void this.precargarVecinas();
     if (!nav) return;
 
     let visibles = 0;
@@ -546,8 +815,10 @@ export function registrarIslas(): void {
  * sobrevive al swap del `<body>`, así que no se duplican tras cada navegación
  * (RF-14).
  *
- * ASTRO: `astro:before-preparation` permite cambiar `direction` antes de que
- * Astro fije `data-astro-transition` y elija el par de animaciones.
+ * ASTRO: `astro:before-preparation` permite cambiar `direction` (y el `loader`)
+ * antes de que Astro fije `data-astro-transition` y elija las animaciones.
+ * `astro:before-swap` expone `viewTransition.skipTransition()`: la forma
+ * pública de Astro de suprimir la animación secundaria sin depender del CSS.
  * `astro:after-swap` reaplica tema y filtro: el router reemplaza los atributos
  * de `<html>` y el script inline del `<head>` no se vuelve a ejecutar.
  * REACT+VITE: sería un `useEffect` global con el router de la SPA.
@@ -562,14 +833,47 @@ export function registrarNavegacion(): void {
   });
 
   document.addEventListener(
+    "astro:before-swap",
+    (evento: TransitionBeforeSwapEvent) => {
+      // El carrusel ya ha mostrado el movimiento: se salta la transición
+      // secundaria del router. Los enlaces conservan su dirección y animación.
+      if (evento.direction === "swipe") evento.viewTransition.skipTransition();
+    },
+  );
+
+  document.addEventListener(
     "astro:before-preparation",
     (evento: TransitionBeforePreparationEvent) => {
+      // Solo `navigate()` aporta `info`: los botones son enlaces normales.
+      const esSwipe = evento.info === "anterior" || evento.info === "siguiente";
+      if (esSwipe) {
+        // Astro vuelca `direction` en data-astro-transition: el listener de
+        // `astro:before-swap` salta la animación y el CSS es segunda barrera.
+        evento.direction = "swipe";
+        const html = htmlVecinas.get(evento.to.href);
+        if (html) {
+          // Sin segunda petición: la ficha está lista en el mismo swap en que
+          // aparece, aunque el gesto haya sido muy rápido.
+          evento.loader = async () => {
+            const documento = new DOMParser().parseFromString(
+              html,
+              "text/html",
+            );
+            documento
+              .querySelectorAll("noscript")
+              .forEach((nodo) => nodo.remove());
+            evento.newDocument = documento;
+          };
+        }
+        return;
+      }
       const origen = evento.sourceElement;
-      const esAtras =
-        evento.info === "anterior" ||
-        (origen instanceof Element &&
-          origen.closest('[data-direccion="anterior"]') !== null);
-      if (esAtras) evento.direction = "back";
+      if (
+        origen instanceof Element &&
+        origen.closest('[data-direccion="anterior"]') !== null
+      ) {
+        evento.direction = "back";
+      }
     },
   );
   registrarIslas();
