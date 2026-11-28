@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  anadirASecuencias,
   comprobar,
   conFechaDeAlta,
   construirSystem,
@@ -107,14 +108,15 @@ const RUTA_SCRIPT = fileURLToPath(
 ).replace(/\\/g, "/");
 
 /**
- * Crea un repo mínimo: `specs/plantillas` con la plantilla de cada colección
- * y sus carpetas de `content`. Se deriva de `COLECCIONES` y del catálogo para
- * que una colección nueva no rompa la suite.
+ * Crea un repo mínimo: `specs/plantillas` con la plantilla de cada colección,
+ * sus carpetas de `content` y un `SECUENCIAS` editable. Se deriva de
+ * `COLECCIONES` y del catálogo para que una colección nueva no rompa la suite.
  */
 async function crearRepo(): Promise<string> {
   const raiz = await mkdtemp(join(tmpdir(), "wiki-add-concept-"));
   const dirs = [
     "specs/plantillas",
+    "src/lib/content",
     ...COLECCIONES.map((coleccion) => `content/${coleccion}`),
   ];
   for (const dir of dirs) await mkdir(join(raiz, dir), { recursive: true });
@@ -125,6 +127,11 @@ async function crearRepo(): Promise<string> {
       `# Plantilla ${plantilla}\n`,
     );
   }
+  const arrays = COLECCIONES.map((c) => `  ${c}: [],`).join("\n");
+  await writeFile(
+    join(raiz, "src/lib/content/secuencias.ts"),
+    `export const SECUENCIAS = {\n${arrays}\n};\n`,
+  );
   return raiz;
 }
 
@@ -231,6 +238,40 @@ describe("comprobar", () => {
     expect(
       comprobar({ coleccion: "glosario", slug: "a".repeat(65), contenido: "" }),
     ).toContain("Slug");
+  });
+});
+
+describe("anadirASecuencias", () => {
+  it("añade el slug al final del array de la colección", async () => {
+    const raiz = await crearRepo();
+    raices.push(raiz);
+    await anadirASecuencias(raiz, "glosario", "closure");
+    const contenido = await readFile(
+      join(raiz, "src/lib/content/secuencias.ts"),
+      "utf8",
+    );
+    expect(contenido).toContain('"closure"');
+  });
+
+  it("no duplica un slug ya presente", async () => {
+    const raiz = await crearRepo();
+    raices.push(raiz);
+    await anadirASecuencias(raiz, "glosario", "closure");
+    const segunda = await anadirASecuencias(raiz, "glosario", "closure");
+    expect(segunda).toBeNull();
+    const contenido = await readFile(
+      join(raiz, "src/lib/content/secuencias.ts"),
+      "utf8",
+    );
+    expect(contenido.match(/"closure"/g)).toHaveLength(1);
+  });
+
+  it("lanza si la colección no existe en el archivo", async () => {
+    const raiz = await crearRepo();
+    raices.push(raiz);
+    await expect(anadirASecuencias(raiz, "inexistente", "x")).rejects.toThrow(
+      'No se encontró el array de "inexistente"',
+    );
   });
 });
 
@@ -437,6 +478,11 @@ describe("main", () => {
     expect(output).toContain("coleccion=glosario");
     expect(output).toContain("slug=closure");
     expect(fetchM).toHaveBeenCalledTimes(1);
+    const secuencias = await readFile(
+      join(raiz, "src/lib/content/secuencias.ts"),
+      "utf8",
+    );
+    expect(secuencias).toContain('"closure"');
   });
 
   it("reintenta con los errores de validación del primer intento", async () => {
@@ -467,6 +513,11 @@ describe("main", () => {
     expect(
       await readFile(join(raiz, "content", "glosario", "closure.md"), "utf8"),
     ).toBe(conFechaDeAlta(CONTENIDO_VALIDO));
+    const secuencias = await readFile(
+      join(raiz, "src/lib/content/secuencias.ts"),
+      "utf8",
+    );
+    expect(secuencias.match(/"closure"/g)).toHaveLength(1);
   });
 
   it("reintenta cuando la API falla en el primer intento", async () => {
@@ -570,6 +621,11 @@ describe("main", () => {
     await expect(
       readFile(join(raiz, "content", "glosario", "closure.md"), "utf8"),
     ).rejects.toThrow();
+    const secuencias = await readFile(
+      join(raiz, "src/lib/content/secuencias.ts"),
+      "utf8",
+    );
+    expect(secuencias).not.toContain('"closure"');
   });
 
   it("espera el tiempo configurado entre intentos", async () => {

@@ -92,12 +92,14 @@ export interface OpcionesValidacion {
    * Se desactiva en los fixtures de test, que solo contienen unas pocas fichas.
    */
   validarOrden?: boolean;
+  /** Catálogo de orden a usar; por defecto el SECUENCIAS real del repo. */
+  secuencias?: Readonly<Partial<Record<Coleccion, readonly string[]>>>;
 }
 
 /** Valida todo el contenido bajo `raiz` y devuelve los errores encontrados. */
 export async function validarContenido(
   raiz = "content",
-  { validarOrden = true }: OpcionesValidacion = {},
+  { validarOrden = true, secuencias }: OpcionesValidacion = {},
 ): Promise<ResultadoValidacion> {
   const errores: string[] = [];
   const avisos: string[] = [];
@@ -169,7 +171,7 @@ export async function validarContenido(
     for (const entrada of entradas) {
       (porColeccion[entrada.coleccion] ??= []).push(entrada.slug);
     }
-    errores.push(...validarSecuencias(porColeccion));
+    errores.push(...validarSecuencias(porColeccion, secuencias));
   }
 
   // Alias en conflicto con otro alias, slug o título (RF-10).
