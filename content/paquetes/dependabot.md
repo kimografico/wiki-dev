@@ -4,8 +4,8 @@ resumen: "Servicio de GitHub que abre pull requests al actualizar dependencias y
 categoria: herramienta
 tags: ["seguridad","terminal"]
 alias: []
-relacionados: [github-actions, ci-cd, vulnerabilidad, npm]
-fuentes: [https://docs.github.com/en/code-security/dependabot]
+relacionados: [github-actions, ci-cd, vulnerabilidad, npm, github-advisory-database, npm-audit, codeql]
+fuentes: [https://docs.github.com/en/code-security/dependabot, https://docs.github.com/en/code-security/dependabot/dependabot-alerts/about-dependabot-alerts, https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates]
 autoenlace: true
 alternativas: []
 ---
@@ -35,7 +35,17 @@ Renovate es la alternativa real del ecosistema: permite más ajustes —agrupar 
 
 ## Matices
 
-En ningún caso sustituye la revisión humana: ambas herramientas proponen, no fusionan. Tampoco sustituye a la vigilancia de vulnerabilidades en producción: avisa sobre dependencias, no sobre código que ya está desplegado.
+En ningún caso sustituye la revisión humana: las herramientas proponen, no fusionan. Tampoco sustituye a la vigilancia de vulnerabilidades en producción: avisa sobre dependencias, no sobre código que ya está desplegado.
+
+La confusión frecuente es creer que sustituye a npm audit o a CodeQL. No es así: miran objetivos distintos.
+
+| Herramienta | Qué analiza | Cómo se activa |
+|---|---|---|
+| Dependabot | Dependencias del repositorio | Ante avisos nuevos o cambios del grafo |
+| npm audit | Dependencias desde la CLI | Al ejecutar el comando |
+| CodeQL | Código fuente | En cada análisis configurado |
+
+Además, las alertas no son lo mismo que los pull requests: son notificaciones en la pestaña de seguridad; los PRs automáticos son *security updates* o *version updates*, y estas últimas requieren `dependabot.yml`. Una alerta aparece cuando el aviso está en GitHub Advisory Database y GitHub lo ha revisado; un aviso importado sin revisar no la genera.
 
 ## Ejemplo
 

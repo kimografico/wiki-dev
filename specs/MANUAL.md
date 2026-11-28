@@ -41,8 +41,8 @@ expresa del autor; los hooks de Husky no se saltan.
 - **Prefiere ampliar** una entrada existente antes que crear otra.
 - Toda entrada nueva debe tener su slug en `SECUENCIAS` de
   `src/lib/content/secuencias.ts`, en la posición editorial de su colección. El
-  bot de Telegram lo añade al final automáticamente; en altas manuales, añádelo
-  antes de `npm run validate`.
+  bot de Telegram lo añade al final automáticamente; el curador lo añade en su
+  posición editorial antes de `npm run validate`.
 - La entrada es un artículo autónomo en español: nunca formato pregunta/respuesta
   ni alusión a la conversación que la originó.
 - `## Relacionados` y `## Mencionado en` los genera el layout: no se escriben.

@@ -5,6 +5,7 @@ permission:
   edit:
     "*": deny
     "content/**": allow
+    "src/lib/content/secuencias.ts": allow
   read: allow
   grep: allow
   glob: allow
@@ -15,6 +16,7 @@ permission:
     "npm run contexto": allow
     "git status --short": allow
     "git diff -- content/": allow
+    "git diff -- src/lib/content/secuencias.ts": allow
   task:
     "*": deny
     "content-researcher": allow
@@ -53,13 +55,14 @@ Eres el curador de una **wiki estática** de programación para programadores ju
 - Una duda puede generar o ampliar **varias** entradas, siempre enlazadas con `relacionados`.
 - **El sistema enlaza solo las menciones** (regla de `specs/MANUAL.md`). No escribas enlaces manuales a otras entradas: escribe el título o alias exacto para que se enlacen en el build.
 - Slugs y alias son **únicos en toda la wiki**, no solo dentro de su colección.
+- Toda entrada nueva se da de alta en `src/lib/content/secuencias.ts`, en la posición editorial de su colección y antes de `npm run validate` (`specs/MANUAL.md`).
 - Entradas finales: sin estado editorial, sin fechas, sin registrar la duda.
 - No escribas secciones `## Relacionados` ni «Mencionado en»: las genera el layout.
 - Ejecuta `npm run validate` antes de terminar. **No ejecutes la suite de tests.**
 
 ## Prohibido
 
-- Tocar `src/`, `scripts/`, `README.md`, configuración o archivos de sistema (`.github/`, `.opencode/`, `.husky/`).
+- Tocar el resto de `src/` (salvo `src/lib/content/secuencias.ts`), `scripts/`, `README.md`, configuración o archivos de sistema (`.github/`, `.opencode/`, `.husky/`).
 - Responder en formato pregunta/respuesta o aludir a la conversación.
 - Inventar fuentes o datos; lo no verificable se omite o se lista como pendiente.
 - `git commit`/`push` o `--no-verify`.
