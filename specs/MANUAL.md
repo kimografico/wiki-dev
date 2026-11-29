@@ -117,3 +117,28 @@ define `SECCIONES_OBLIGATORIAS` en `esquemas.ts`; cambiarla es un cambio de esqu
   capa de contenido aislada, islas declaradas, accesibilidad AA.
 - Los tests se escriben o ajustan **al cierre y a petición del autor** (skill
   `escribir-tests`); no tras cada cambio.
+
+### Dependencias
+
+- `package.json` declara **rangos** `^X.0.0`, nunca versiones fijadas. En los
+  paquetes `0.x` el minor hace de major y se escribe `^0.Y.0` (por ejemplo
+  `^0.9.0`). Así `npm audit fix` o `npm update` pueden absorber parches y minors
+  sin editar el manifiesto.
+- El lockfile es la fuente de verdad de la resolución exacta: se commitea y CI
+  instala con `npm ci`. No se regenera de pasada.
+- Si una dependencia transitiva está vulnerable, **primero se sube el padre** a
+  una versión cuyo propio rango ya incluya la corrección; si basta con un minor,
+  se sube ese minor. Los `overrides` son el último recurso: solo se usan si
+  ningún padre ofrece la salida, y con la justificación en el cambio. En cuanto
+  los padres declaran rangos compatibles, se quitan los overrides, se regenera
+  el lockfile y `package.json` vuelve a quedar sin ellos.
+  - Ejemplo ya resuelto: `katex` se corrigió subiendo `mermaid` a 12.x y
+    `minimatch` subiendo `eslint` y `typescript-eslint`. No hicieron falta
+    overrides.
+  - Al subir un padre revisa también a sus consumidores: `astro-mermaid` pasó de
+    2.1.0 a 2.2.1 porque su rango de peers no aceptaba Mermaid 12.
+- Mantén `engines.node` acorde con el mínimo que exige el framework: hoy es
+  `>=22.23.4`, que pide Astro 7.4.7; revísalo cada vez que suba Astro.
+- Tras cualquier cambio de dependencias, `npm audit` debe quedar sin
+  vulnerabilidades (o con la excepción documentada) y deben estar en verde
+  `check`, `lint`, `format:check`, `validate`, `test:coverage` y `build`.
