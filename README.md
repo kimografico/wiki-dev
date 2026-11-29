@@ -21,12 +21,15 @@ crear entradas.
   95 %.
 - **CI** (`.github/workflows/ci.yml`) verifica tipos, lint, formato, validación y build en
   cada push y PR.
+- **Dependencias:** rangos `^X.0.0` en `package.json`, `npm ci` desde el lockfile y
+  subida del padre antes que `overrides`; normas en
+  [`specs/MANUAL.md`](./specs/MANUAL.md#dependencias).
 - **Deploy** (`.github/workflows/deploy.yml`) publica en GitHub Pages al hacer push a
   `main`.
 
 ## Requisitos
 
-- Node.js **>= 22.12** (lo exige Astro 7).
+- Node.js **>= 22.23.4** (lo exige Astro 7.4).
 - npm.
 
 ## Cómo ejecutarlo
