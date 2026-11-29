@@ -1,0 +1,96 @@
+name: Añadir TODO
+
+# Lo lanza el Worker de Telegram (/todo). Sin LLM: un script añade la línea a
+# TO-DO.md y el push usa el PAT para que CI y deploy se ejecuten igualmente.
+on:
+  workflow_dispatch:
+    inputs:
+      todo:
+        description: "Tarea(s) a añadir al final de TO-DO.md (una por línea)"
+        required: true
+        type: string
+      chat_id:
+        description: "Chat de Telegram para notificar el resultado (opcional)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Un alta a la vez; no cancela la que esté en curso.
+concurrency:
+  group: add-todo
+  cancel-in-progress: false
+
+jobs:
+  add-todo:
+    name: Añadir tarea a TO-DO.md
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.ADD_CONCEPT_TOKEN }}
+
+      - name: Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # El texto va por env, nunca interpolado en el shell: comillas, '$' o
+      # paréntesis en el mensaje no pueden alterar el comando.
+      - name: Añadir línea a TO-DO.md
+        env:
+          TODO: ${{ inputs.todo }}
+        run: node scripts/add-todo.ts
+
+      - name: Commit y push a main
+        run: |
+          git config user.name "wiki-dev-kimo-ia-bot"
+          git config user.email "wiki-dev-kimo-ia-bot@users.noreply.github.com"
+          git add TO-DO.md
+          git commit -m "TODO desde Telegram"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          touch "$RUNNER_TEMP/add-todo-push-ok"
+
+      - name: Notificar a Telegram (éxito)
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ inputs.chat_id }}
+          TODO: ${{ inputs.todo }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "Sin TELEGRAM_BOT_TOKEN o chat_id; se omite la notificación."
+            exit 0
+          fi
+          MSG="✅ TODO añadido a TO-DO.md: $TODO"
+          curl -sS -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg chat "$CHAT_ID" --arg text "$MSG" \
+              '{chat_id: $chat, text: $text, link_preview_options: {is_disabled: true}}')"
+
+      - name: Notificar a Telegram (fallo)
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ inputs.chat_id }}
+          PUSH_MARKER: ${{ runner.temp }}/add-todo-push-ok
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "Sin TELEGRAM_BOT_TOKEN o chat_id; se omite la notificación."
+            exit 0
+          fi
+          MSG="❌ Falló el alta del TODO."
+          MSG="$MSG"$'\n'"$RUN_URL"
+          if [ -f "$PUSH_MARKER" ]; then
+            MSG="$MSG"$'\n'"El cambio sí se subió a main; el fallo fue posterior."
+          else
+            MSG="$MSG"$'\n'"No se ha añadido ningún TODO. Inténtalo de nuevo."
+          fi
+          curl -sS -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg chat "$CHAT_ID" --arg text "$MSG" \
+            '{chat_id:$chat, text:$text, link_preview_options: {is_disabled: true}}')"

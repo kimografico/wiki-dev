@@ -12,8 +12,9 @@ apartado: tecnico
   proyecto.
 - **Cloudflare Worker** atiende solo `POST /webhook`. Comprueba el secreto que
   Telegram añade a la petición, descarta los mensajes de otras cuentas, resuelve
-  `/start` y lanza el workflow con el concepto y el chat de notificación. No
-  llama al modelo: solo despacha el trabajo.
+  `/start` y elige el workflow: `add-concept.yml` para `/add` o texto libre y
+  `add-todo.yml` para `/todo`, con el texto y el chat de notificación. No llama
+  al modelo: solo despacha el trabajo.
 - **GitHub Actions** ejecuta `add-concept.yml`. Hace el checkout con el PAT,
   instala las dependencias y ejecuta `scripts/add-concept.ts`.
 - **El script** construye el contexto con las plantillas, los enums y los slugs
@@ -22,6 +23,9 @@ apartado: tecnico
   alterno.
 - **El workflow** aplica Prettier y ejecuta las comprobaciones del proyecto. Solo
   si todas pasan hace commit y push.
+- **El workflow de TODO** —`add-todo.yml`— es el camino paralelo sin IA: ejecuta
+  `scripts/add-todo.ts`, que añade una línea `- <tarea>` por cada línea no vacía
+  del mensaje a `TO-DO.md`, y hace commit y push con el PAT.
 - **El repositorio** recibe un único archivo nuevo en `content/`. El push activa
   por separado `ci.yml` y `deploy.yml`, que publican el sitio en GitHub Pages.
 
@@ -92,13 +96,25 @@ por eso el enlace puede tardar un momento en abrir la entrada publicada.
 | Mensaje sin texto o de otra cuenta | `200` sin respuesta: se ignora |
 | `/start` | Instrucciones de uso |
 | `/add` sin concepto, o texto vacío | Aviso de que falta el concepto |
+| `/todo` sin texto | Aviso de que falta la tarea |
 | GitHub rechaza el `workflow_dispatch` | Aviso para revisar los logs de Actions |
 | GitHub acepta el workflow | Acuse inicial; el workflow sigue por su cuenta |
 
 El prefijo `/add` es opcional y también se acepta como `/add@nombre_del_bot`.
-Todo lo demás se toma como el concepto solicitado. A los mensajes de cuentas no
-autorizadas se les contesta `200` sin enviar nada, para no revelar que el bot
-existe.
+Todo lo demás se toma como el concepto solicitado, salvo `/todo`, que tiene su
+propio workflow. A los mensajes de cuentas no autorizadas se les contesta `200`
+sin enviar nada, para no revelar que el bot existe.
+
+## Comando `/todo`
+
+`/todo` no pasa por Gemini. El Worker envía el texto restante al input `todo` de
+`add-todo.yml`, un workflow independiente de `add-concept.yml`: no instala
+dependencias ni valida contenido. El script `scripts/add-todo.ts` divide el texto
+por saltos de línea, ignora las líneas vacías y escribe una entrada `- <tarea>`
+por línea al final de `TO-DO.md`. El texto viaja en la variable de entorno
+`TODO`, sin interpolarlo en el shell, y el workflow hace commit y push con el
+mismo PAT. La notificación de éxito o fallo sigue el mismo patrón que en el alta
+de conceptos.
 
 ## Generación y validación
 

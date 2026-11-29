@@ -13,8 +13,8 @@ te gustaría ver en la explicación. Por ejemplo, puedes pedir una definición d
 _closure_ con ejemplos en JavaScript y Python.
 
 El bot se ocupa de preparar una propuesta con la estructura de la wiki. No es un
-asistente de preguntas y respuestas: su función actual es ayudar a crear entradas
-nuevas.
+asistente de preguntas y respuestas: crea entradas nuevas con `/add` y apunta
+tareas en `TO-DO.md` con `/todo`.
 
 ## Cómo iniciar una solicitud
 
@@ -28,6 +28,28 @@ nuevas.
 
 También puedes enviar el concepto sin `/add`. No hace falta que indiques la
 colección o la categoría: se proponen automáticamente según el contenido.
+
+## Anotar tareas con `/todo`
+
+El bot también sirve para apuntar tareas en `TO-DO.md`, sin crear una entrada de
+la wiki. Envía `/todo` seguido de lo que quieres recordar:
+
+```text
+/todo añadir una nueva sección
+```
+
+Eso añade `- añadir una nueva sección` al final de `TO-DO.md`. Puedes poner
+varias tareas en un mismo mensaje, una por línea:
+
+```text
+/todo
+tarea 1
+tarea2
+otra tarea
+```
+
+Cada línea se añade como un elemento distinto. En este comando no interviene la
+IA: el bot escribe las líneas y confirma el resultado en el chat.
 
 ## El recorrido de una solicitud
 
