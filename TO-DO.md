@@ -11,3 +11,14 @@
 
 ## Otros términos
 - CRUD
+- Bento grid
+- Anime.js
+- Dedupe
+- Toast
+- DNS
+- Captcha
+- Honeypot
+- Machine learning
+- Big data
+- Emmet
+- Netlify
