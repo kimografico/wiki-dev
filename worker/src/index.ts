@@ -1,10 +1,11 @@
-// Webhook de Telegram que enlaza el bot con el workflow de alta de conceptos.
+// Webhook de Telegram que enlaza el bot con los workflows de la wiki.
 //
 // Flujo: Telegram POSTea cada actualización en /webhook → se comprueba el
 // secret_token de la cabecera X-Telegram-Bot-Api-Secret-Token y que el remitente
 // sea el usuario autorizado → se contesta 200 de inmediato → en segundo plano se
-// lanza add-concept.yml por workflow_dispatch con el prompt y el chat de
-// notificación, y se avisa al chat del resultado. Así Telegram nunca espera.
+// lanza add-concept.yml (texto libre o /add) o add-todo.yml (/todo) por
+// workflow_dispatch con el texto y el chat de notificación, y se avisa al chat
+// del resultado. Así Telegram nunca espera.
 //
 // Los secretos llegan como bindings de cloudflare.config.ts (bindings.secret());
 // el resto de configuración, igualmente desde el config, no se duplica aquí.
@@ -12,12 +13,18 @@ import { env } from "cloudflare:workers";
 
 const API_TELEGRAM = "https://api.telegram.org";
 const API_GITHUB = "https://api.github.com";
-const WORKFLOW = "add-concept.yml";
+const WORKFLOW_CONCEPTO = "add-concept.yml";
+const WORKFLOW_TODO = "add-todo.yml";
 
 const AYUDA =
 	"Escribe el concepto que quieras añadir a la wiki, por ejemplo:\n" +
 	"/add closure\n" +
+	"Para apuntar una tarea en TO-DO.md:\n" +
+	"/todo añadir una nueva sección\n" +
 	"En unos minutos recibirás la confirmación de si se ha publicado.";
+
+const CONFIRMACION = "Recibido. En unos 5 minutos aproximadamente recibirás la confirmación.";
+const RECHAZO = "No se pudo lanzar el alta. Revisa los logs de GitHub Actions.";
 
 interface Mensaje {
 	chat: { id: number };
@@ -58,11 +65,15 @@ async function enviar(chatId: string, texto: string): Promise<void> {
 	}
 }
 
-/** Lanza el workflow de alta; devuelve false si GitHub no lo acepta. */
-async function lanzarWorkflow(concepto: string, chatId: string): Promise<boolean> {
+/** Lanza un workflow con sus inputs y el chat; false si GitHub no lo acepta. */
+async function lanzarWorkflow(
+	workflow: string,
+	inputs: Record<string, string>,
+	chatId: string,
+): Promise<boolean> {
 	try {
 		const respuesta = await fetch(
-			`${API_GITHUB}/repos/${env.GITHUB_REPO}/actions/workflows/${WORKFLOW}/dispatches`,
+			`${API_GITHUB}/repos/${env.GITHUB_REPO}/actions/workflows/${workflow}/dispatches`,
 			{
 				method: "POST",
 				headers: {
@@ -76,7 +87,7 @@ async function lanzarWorkflow(concepto: string, chatId: string): Promise<boolean
 				},
 				body: JSON.stringify({
 					ref: "main",
-					inputs: { prompt: concepto, chat_id: chatId },
+					inputs: { ...inputs, chat_id: chatId },
 				}),
 			},
 		);
@@ -125,6 +136,21 @@ export default {
 			return new Response(null, { status: 200 });
 		}
 
+		// /todo va a un workflow sin LLM que añade el texto a TO-DO.md.
+		if (/^\/todo(?:@\w+)?(?:\s|$)/.test(texto)) {
+			const tarea = texto.replace(/^\/todo(?:@\w+)?\s*/, "").trim();
+			if (!tarea) {
+				ctx.waitUntil(enviar(chatId, "Falta la tarea: escribe /todo <tarea>."));
+				return new Response(null, { status: 200 });
+			}
+			ctx.waitUntil(
+				lanzarWorkflow(WORKFLOW_TODO, { todo: tarea }, chatId).then((aceptado) =>
+					enviar(chatId, aceptado ? CONFIRMACION : RECHAZO),
+				),
+			);
+			return new Response(null, { status: 200 });
+		}
+
 		// El concepto es todo el texto; "/add" es un prefijo opcional.
 		const concepto = texto.replace(/^\/add(?:@\w+)?\s*/, "").trim();
 		if (!concepto) {
@@ -133,13 +159,8 @@ export default {
 		}
 
 		ctx.waitUntil(
-			lanzarWorkflow(concepto, chatId).then((aceptado) =>
-				enviar(
-					chatId,
-					aceptado
-						? "Recibido. En unos 5 minutos aproximadamente recibirás la confirmación."
-						: "No se pudo lanzar el alta. Revisa los logs de GitHub Actions.",
-				),
+			lanzarWorkflow(WORKFLOW_CONCEPTO, { prompt: concepto }, chatId).then((aceptado) =>
+				enviar(chatId, aceptado ? CONFIRMACION : RECHAZO),
 			),
 		);
 		return new Response(null, { status: 200 });

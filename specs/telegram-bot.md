@@ -55,6 +55,8 @@ automáticos**.
 | Cloudflare Worker (`worker/`) | Webhook: valida el mensaje y lanza el workflow |
 | Workflow `add-concept.yml` | Genera, valida y publica la entrada |
 | Script `scripts/add-concept.ts` | Orquesta la generación con Gemini (elegir colección, categoría y tags) y la validación |
+| Workflow `add-todo.yml` | Añade una línea a `TO-DO.md` y publica el cambio, sin LLM |
+| Script `scripts/add-todo.ts` | Escribe `- <texto>` al final de `TO-DO.md` |
 | `ci.yml` / `deploy.yml` | Validación y publicación del repositorio, sin cambios |
 
 ## Credenciales y configuración
@@ -99,10 +101,11 @@ proyecto de Google Cloud (obligatorio, pero gratuito y sin tarjeta) y se usa
 Configuración adoptada; se documenta tal y como queda establecida:
 
 - **Identidad del bot** — `kimo_wiki_add` (`@KimoWiki_Bot`), creado con
-  @BotFather, con descripción propia y comandos `/add` y `/start`. El
+  @BotFather, con descripción propia y comandos `/add`, `/todo` y `/start`. El
   `TELEGRAM_BOT_TOKEN` obtenido ahí es el valor integrado en GitHub Secrets
   y el que usa el Worker. El prefijo `/add` es opcional: cualquier otro texto
-  se interpreta como el concepto solicitado.
+  se interpreta como el concepto solicitado, salvo `/todo`, que va a su propio
+  workflow.
 - **Modelo de autorización** — un único usuario autorizado:
   `TELEGRAM_ALLOWED_USER_ID = 123347601`, el `from.id` del chat privado tras
   enviar `/start`. (Atajo fácil de dar: la primera parte del token del bot,
@@ -138,7 +141,20 @@ El Worker solo atiende `POST /webhook`. Si el encabezado secreto no coincide
 responde `401`; si el cuerpo no es JSON, `400`; y cualquier otra ruta, `404`.
 Un mensaje de otra cuenta se ignora con `200` y sin respuesta para no revelar
 que el bot existe. `/start` devuelve las instrucciones, `/add` es un prefijo
-opcional y un mensaje sin concepto recibe un aviso.
+opcional, `/todo` se envía al workflow de TODO y un mensaje sin texto recibe
+un aviso.
+
+## Comando `/todo`
+
+`/todo <texto>` sigue la misma autorización y notificación que `/add`, pero no
+llama a Gemini: el Worker lanza `add-todo.yml` con el texto en el input `todo`,
+el workflow ejecuta `scripts/add-todo.ts`, que añade `- <tarea>` al final de
+`TO-DO.md`, y hace commit y push con el PAT. El texto viaja por variable de
+entorno —nunca interpolado en el shell—, así que caracteres como comillas o `$`
+no alteran el comando ni el Markdown. Cada línea no vacía del mensaje es una
+tarea distinta: `/todo` seguido de varias líneas añade una entrada por línea. El
+workflow no instala dependencias ni valida contenido: solo edita ese archivo y
+avisa del resultado al chat.
 
 ## Flujo de ejecución
 
@@ -205,5 +221,7 @@ hay que corregir e intentarlo de nuevo.
 - **Rotación**: si un secreto se filtra, se regenera el valor y se
   sobrescribe el secret en GitHub o en el Worker; los secrets no se pueden
   leer desde la UI, solo ver si existen.
+- **Comandos del bot**: tras añadir `/todo`, actualizar la lista con
+  `/setcommands` en @BotFather para que aparezca en el autocompletado.
 - **Cuota**: el tier gratuito de Gemini y el uso puntual del bot no
   representan coste; el workflow solo se lanza por petición.
