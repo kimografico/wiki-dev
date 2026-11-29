@@ -210,16 +210,23 @@ class WikiAprendida extends HTMLElement {
 
     this.dataset.aprendida = String(aprendida);
     boton.setAttribute("aria-pressed", String(aprendida));
-    boton.setAttribute(
-      "aria-label",
-      aprendida ? "Aprendida" : "Marcar como aprendida",
-    );
+    const texto = boton.querySelector<HTMLElement>("[data-texto]");
+    const etiqueta = texto
+      ? aprendida
+        ? "Marcar como no aprendido"
+        : "Marcar como aprendido"
+      : undefined;
+    if (texto && etiqueta) texto.textContent = etiqueta;
+    const nombre =
+      etiqueta ?? (aprendida ? "Aprendida" : "Marcar como aprendida");
+    boton.setAttribute("aria-label", nombre);
     boton.disabled = !disponible;
     boton.title = !disponible
       ? "Este navegador no permite guardar preferencias"
-      : aprendida
-        ? "Aprendida: pulsa para desmarcarla"
-        : "Marcar como aprendida";
+      : (etiqueta ??
+        (aprendida
+          ? "Aprendida: pulsa para desmarcarla"
+          : "Marcar como aprendida"));
   };
 }
 

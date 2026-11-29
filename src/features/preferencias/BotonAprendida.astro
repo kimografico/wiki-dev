@@ -1,7 +1,8 @@
 ---
-// Isla nativa «marcar como aprendida» (RF-14). Solo cambia su propio estado y
-// delega en `lib/preferencias/aprendidas.ts`, que es TypeScript puro y compartido
-// con el script inline del head.
+// Isla nativa «marcar como aprendido/a» (RF-14). Con `etiqueta` muestra el texto
+// junto al icono; así sirve tanto en la cabecera como al pie de la ficha.
+// Delega en `lib/preferencias/aprendidas.ts`, TypeScript puro compartido con el
+// script inline del head.
 // ASTRO: el HTML se renderiza en servidor y el script se incluye una vez por
 // página; REACT+VITE: sería una isla React con su propio useState.
 import svgBrain from "../../assets/icons/brain.svg?raw";
@@ -9,23 +10,30 @@ import svgBrainOff from "../../assets/icons/brain-off.svg?raw";
 
 interface Props {
   slug: string;
+  etiqueta?: boolean;
 }
 
-const { slug } = Astro.props;
+const { slug, etiqueta = false } = Astro.props;
 ---
 
-<wiki-aprendida slug={slug}>
+<wiki-aprendida slug={slug} class:list={etiqueta && "block w-full sm:w-auto"}>
   <button
     type="button"
     aria-pressed="false"
-    aria-label="Marcar como aprendida"
-    title="Marcar como aprendida"
-    class="inline-flex items-center justify-center w-10 h-10 p-0 rounded-full transition-opacity cursor-pointer enabled:hover:opacity-70 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
+    aria-label={etiqueta ? "Marcar como aprendido" : "Marcar como aprendida"}
+    title={etiqueta ? "Marcar como aprendido" : "Marcar como aprendida"}
+    class:list={[
+      "inline-flex items-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]",
+      etiqueta
+        ? "w-full sm:w-auto gap-3 min-h-11 px-4 py-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-sm sm:text-base font-medium text-[var(--color-text)] transition-colors enabled:hover:border-[var(--color-accent)]/60"
+        : "justify-center w-10 h-10 p-0 rounded-full transition-opacity enabled:hover:opacity-70",
+    ]}
   >
-    <span class="icono-svg inline-flex w-6 h-6" aria-hidden="true">
+    <span class="icono-svg inline-flex w-6 h-6 shrink-0" aria-hidden="true">
       <span data-icono="off" set:html={svgBrainOff} />
       <span data-icono="on" set:html={svgBrain} />
     </span>
+    {etiqueta && <span data-texto>Marcar como aprendido</span>}
   </button>
 </wiki-aprendida>
 
