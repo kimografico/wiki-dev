@@ -76,30 +76,27 @@ const etiquetasListadas = ETIQUETAS.filter(
     </div>
 
     <!-- Buscador rápido: isla nativa, sin props de entradas en el HTML -->
-    <BuscadorRapido />
+    <BuscadorRapido mostrarFiltros={false} />
   </section>
 
   <div id="secciones-portada" class="space-y-14">
     <!-- Collection Hub Cards -->
     <section
       aria-label="Colecciones destacadas"
-      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+      class="grid grid-cols-2 gap-6 sm:gap-4 lg:grid-cols-3"
     >
       {resumen.map((col) => (
-        <a
-          href={col.url}
-          class="group p-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-accent)]/80 hover:shadow-sm transition-all no-underline flex flex-col justify-between"
-        >
+        <a href={col.url} class="group no-underline flex flex-col">
           <div>
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-start justify-between mb-3">
               <span
                 class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-bold text-sm border border-[var(--color-border)] bg-[var(--color-bg)] transition-transform group-hover:scale-105"
                 style={`color: ${col.colorText}`}
               >
                 {col.icono}
               </span>
-              <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-[var(--color-bg)] text-[var(--color-muted-text)] border border-[var(--color-border)]/60">
-                {col.entradas.length} entradas
+              <span class="text-xs font-mono font-semibold text-[var(--color-muted-text)]">
+                {col.entradas.length}
               </span>
             </div>
 
@@ -109,13 +106,6 @@ const etiquetasListadas = ETIQUETAS.filter(
             <p class="text-xs sm:text-sm text-[var(--color-muted-text)] m-0 leading-relaxed">
               {col.descripcion}
             </p>
-          </div>
-
-          <div
-            class="mt-4 pt-3 border-t border-[var(--color-border)]/50 flex items-center justify-between text-xs font-semibold"
-            style={`color: ${col.colorText}`}
-          >
-            <span>Explorar sección</span>
           </div>
         </a>
       ))}

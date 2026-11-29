@@ -633,11 +633,6 @@ class WikiBuscador extends HTMLElement {
       this.limpiarConsulta,
       { signal },
     );
-    this.querySelector("[data-limpiar-filtro]")?.addEventListener(
-      "click",
-      this.limpiarTodo,
-      { signal },
-    );
     this.querySelectorAll<HTMLElement>("[data-chip]").forEach((chip) => {
       chip.addEventListener("click", this.alChip, { signal });
     });
@@ -671,6 +666,7 @@ class WikiBuscador extends HTMLElement {
   private alChip = (evento: Event) => {
     const clave = ((evento.currentTarget as HTMLElement).dataset.coleccion ??
       "todas") as Coleccion | "todas";
+    // Repulsar el chip activo restaura «todas», que no tiene chip visible.
     this.filtro = this.filtro === clave && clave !== "todas" ? "todas" : clave;
     void this.dibujar();
   };
@@ -772,12 +768,6 @@ class WikiBuscador extends HTMLElement {
       if (enlace) enlace.href = item.url;
       const titulo = nodo.querySelector<HTMLElement>("[data-titulo]");
       if (titulo) titulo.textContent = item.titulo;
-      const coleccion = nodo.querySelector<HTMLElement>("[data-coleccion]");
-      if (coleccion) {
-        coleccion.textContent =
-          CATALOGO[item.coleccion]?.nombre ?? item.coleccion;
-        coleccion.style.color = CATALOGO[item.coleccion]?.colorText ?? "";
-      }
       const resumen = nodo.querySelector<HTMLElement>("[data-resumen]");
       if (resumen) resumen.textContent = item.resumen;
       fragmento.appendChild(nodo);
