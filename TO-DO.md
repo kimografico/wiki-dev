@@ -10,3 +10,4 @@
 - Equipos Diamante
 
 ## Otros términos
+- CRUD
