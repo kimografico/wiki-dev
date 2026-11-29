@@ -46,6 +46,8 @@ interface Resultado {
 
 let registrado = false;
 let navegacionRegistrada = false;
+/** Solo el par anterior/siguiente conserva la transición; el resto la salta. */
+let animarTransicion = true;
 
 /** HTML completo de las vecinas ya descargadas, listo para `navigate()`. */
 const htmlVecinas = new Map<string, string>();
@@ -819,7 +821,9 @@ export function registrarIslas(): void {
  * ASTRO: `astro:before-preparation` permite cambiar `direction` (y el `loader`)
  * antes de que Astro fije `data-astro-transition` y elija las animaciones.
  * `astro:before-swap` expone `viewTransition.skipTransition()`: la forma
- * pública de Astro de suprimir la animación secundaria sin depender del CSS.
+ * pública de Astro de suprimir la animación sin depender del CSS. El deslize
+ * queda solo para los botones anterior/siguiente: cualquier otro enlace,
+ * incluida la navegación del historial, cambia de página sin animación.
  * `astro:after-swap` reaplica tema y filtro: el router reemplaza los atributos
  * de `<html>` y el script inline del `<head>` no se vuelve a ejecutar.
  * REACT+VITE: sería un `useEffect` global con el router de la SPA.
@@ -836,15 +840,26 @@ export function registrarNavegacion(): void {
   document.addEventListener(
     "astro:before-swap",
     (evento: TransitionBeforeSwapEvent) => {
-      // El carrusel ya ha mostrado el movimiento: se salta la transición
-      // secundaria del router. Los enlaces conservan su dirección y animación.
-      if (evento.direction === "swipe") evento.viewTransition.skipTransition();
+      // El carrusel ya ha mostrado el movimiento y el resto de enlaces no
+      // deben deslizarse; solo el par anterior/siguiente conserva la animación.
+      if (evento.direction === "swipe" || !animarTransicion) {
+        evento.viewTransition.skipTransition();
+      }
     },
   );
 
   document.addEventListener(
     "astro:before-preparation",
     (evento: TransitionBeforePreparationEvent) => {
+      // Solo los enlaces del pie de ficha deslizan; el resto (y el historial)
+      // se salta la animación en `astro:before-swap`.
+      const origen = evento.sourceElement;
+      animarTransicion =
+        origen instanceof Element &&
+        origen.closest(
+          '[data-direccion="anterior"], [data-direccion="siguiente"]',
+        ) !== null;
+
       // Solo `navigate()` aporta `info`: los botones son enlaces normales.
       const esSwipe = evento.info === "anterior" || evento.info === "siguiente";
       if (esSwipe) {
@@ -868,7 +883,6 @@ export function registrarNavegacion(): void {
         }
         return;
       }
-      const origen = evento.sourceElement;
       if (
         origen instanceof Element &&
         origen.closest('[data-direccion="anterior"]') !== null
