@@ -1,18 +1,23 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
 import BotonEnlace from "../components/BotonEnlace.astro";
+import type { ApartadoTelegramBot } from "../lib/content/esquemas.ts";
 
 interface Props {
   frontmatter: {
     titulo: string;
     resumen: string;
-    apartado: "funcional" | "tecnico";
+    apartado: ApartadoTelegramBot;
   };
 }
 
 const { frontmatter } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const esTecnico = frontmatter.apartado === "tecnico";
+
+// ASTRO: los slots con nombre colocan cada bloque Markdown en su tarjeta
+//   sin que el contenido tenga que conocer el layout que lo envuelve.
+// REACT+VITE: serían props de contenido (`children` por defecto y `{ bot, todo, add, tecnico }`).
 ---
 
 <BaseLayout titulo={frontmatter.titulo} descripcion={frontmatter.resumen}>
@@ -40,38 +45,63 @@ const esTecnico = frontmatter.apartado === "tecnico";
       </p>
     </header>
 
-    <article class="prose prose-wiki contenido-ancho mb-8 border border-[var(--color-border)] bg-[var(--color-surface)]">
-      <slot />
-    </article>
-
     {esTecnico ? (
-      <div class="flex justify-start">
-        <BotonEnlace
-          href={`${base}telegrambot`}
-          variante="secundaria"
-          class="no-underline"
-        >
-          ← Volver al apartado funcional
-        </BotonEnlace>
-      </div>
-    ) : (
-      <aside class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
-        <div>
-          <h2 class="text-base font-bold text-[var(--color-text)] m-0">
-            ¿Quieres conocer el proceso interno?
-          </h2>
-          <p class="text-sm text-[var(--color-muted-text)] m-0 mt-1">
-            Consulta el apartado técnico y el diagrama del flujo.
-          </p>
+      <>
+        <section class="contenido-ancho mb-8 border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div class="prose prose-wiki">
+            <slot name="tecnico" />
+          </div>
+        </section>
+
+        <div class="flex justify-start">
+          <BotonEnlace
+            href={`${base}telegrambot`}
+            variante="secundaria"
+            class="no-underline"
+          >
+            ← Volver al apartado funcional
+          </BotonEnlace>
         </div>
-        <BotonEnlace
-          href={`${base}telegrambot/tecnico`}
-          variante="principal"
-          class="shrink-0 no-underline"
-        >
-          Ver apartado técnico →
-        </BotonEnlace>
-      </aside>
+      </>
+    ) : (
+      <div class="grid grid-cols-1 gap-5 sm:gap-6 mb-8">
+        <section class="contenido-ancho border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div class="prose prose-wiki">
+            <slot name="bot" />
+          </div>
+        </section>
+
+        <section class="contenido-ancho border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div class="prose prose-wiki">
+            <slot name="todo" />
+          </div>
+        </section>
+
+        <section class="contenido-ancho border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div class="prose prose-wiki">
+            <slot name="add" />
+          </div>
+
+          <aside class="mt-6 pt-5 border-t border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-[var(--color-text)] m-0">
+                ¿Quieres conocer el proceso interno?
+              </h2>
+              <p class="text-sm text-[var(--color-muted-text)] m-0 mt-1">
+                Consulta el apartado técnico para ver el detalle de cada paso y
+                las credenciales.
+              </p>
+            </div>
+            <BotonEnlace
+              href={`${base}telegrambot/tecnico`}
+              variante="principal"
+              class="shrink-0 no-underline"
+            >
+              Ver apartado técnico →
+            </BotonEnlace>
+          </aside>
+        </section>
+      </div>
     )}
   </div>
 </BaseLayout>

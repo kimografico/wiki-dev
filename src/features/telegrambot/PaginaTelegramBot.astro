@@ -1,20 +1,42 @@
 ---
 // Página de TelegramBot compartida por las variantes funcional y técnica.
+// ASTRO: los slots con nombre permiten que un mismo layout componga tres
+//   bloques Markdown independientes sin parsear el contenido en el componente.
+// REACT+VITE: el layout recibiría `{ bot, todo, add, tecnico }` como props.
 import TelegramBotMarkdownLayout from "../../layouts/TelegramBotMarkdownLayout.astro";
-import { getPaginaTelegramBot } from "../../lib/content/entradas.ts";
+import {
+  getBloquesFuncionalTelegramBot,
+  getPaginaTelegramBot,
+} from "../../lib/content/entradas.ts";
 
 interface Props {
   variante: "funcional" | "tecnico";
 }
 
 const { variante } = Astro.props;
-const pagina = await getPaginaTelegramBot(variante);
-if (!pagina) {
-  throw new Error(`No se encontró el contenido ${variante} de TelegramBot`);
+const esFuncional = variante === "funcional";
+
+const bloques = esFuncional ? await getBloquesFuncionalTelegramBot() : [];
+const paginaTecnica = esFuncional
+  ? undefined
+  : await getPaginaTelegramBot("tecnico");
+
+if (esFuncional && bloques.length !== 3) {
+  throw new Error("Faltan bloques de la página funcional de TelegramBot");
 }
-const { Content, ...frontmatter } = pagina;
+if (!esFuncional && !paginaTecnica) {
+  throw new Error("No se encontró el contenido técnico de TelegramBot");
+}
+
+const principal = esFuncional ? bloques[0] : paginaTecnica!;
+const { Content: ContenidoPrincipal, ...frontmatter } = principal;
+const ContenidoTodo = esFuncional ? bloques[1].Content : undefined;
+const ContenidoAdd = esFuncional ? bloques[2].Content : undefined;
 ---
 
 <TelegramBotMarkdownLayout frontmatter={frontmatter}>
-  <Content />
+  <Fragment slot="bot">{esFuncional && <ContenidoPrincipal />}</Fragment>
+  <Fragment slot="todo">{ContenidoTodo && <ContenidoTodo />}</Fragment>
+  <Fragment slot="add">{ContenidoAdd && <ContenidoAdd />}</Fragment>
+  <Fragment slot="tecnico">{!esFuncional && <ContenidoPrincipal />}</Fragment>
 </TelegramBotMarkdownLayout>

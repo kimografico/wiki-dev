@@ -105,7 +105,7 @@ export const esquemaTesting = base.extend({
 export const esquemaPaginaTelegramBot = z.object({
   titulo: z.string().min(1),
   resumen: z.string().max(200),
-  apartado: z.enum(["funcional", "tecnico"]),
+  apartado: z.enum(["funcional", "todo", "add", "tecnico"]),
 });
 
 export type ApartadoTelegramBot = z.infer<
