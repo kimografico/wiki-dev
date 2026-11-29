@@ -78,6 +78,7 @@ export const SECUENCIAS: Record<Coleccion, readonly string[]> = {
     "deuda-tecnica",
     "devtools",
     "kanban",
+    "query",
     "responsive-web",
     "dns",
     "documentacion",
