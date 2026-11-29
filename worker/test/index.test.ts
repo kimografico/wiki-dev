@@ -47,7 +47,7 @@ function dobleFetch(estadoGitHub = 204) {
 			autorizacion: new Headers(init?.headers).get("authorization"),
 			userAgent: new Headers(init?.headers).get("user-agent"),
 		});
-		if (url.includes("api.github.com")) {
+		if (new URL(url).hostname === "api.github.com") {
 			return Promise.resolve(new Response(null, { status: estadoGitHub }));
 		}
 		return Promise.resolve(new Response("{}", { status: 200 }));
