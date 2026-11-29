@@ -534,7 +534,8 @@ pre {
  * de Astro sobre el snapshot duplica el movimiento. `before-preparation` pone
  * `direction = "swipe"` solo en el swipe; Astro escribe ese valor en
  * `data-astro-transition`, un atributo que conserva al intercambiar el <html>.
- * Los botones siguen con "forward"/"back" y, por tanto, con su animación.
+ * Los botones siguen con "forward"/"back" y, por tanto, con su animación;
+ * `islas.ts` salta la transición de cualquier otro enlace en `before-swap`.
  */
 html[data-astro-transition="swipe"]::view-transition-old(root),
 html[data-astro-transition="swipe"]::view-transition-new(root) {
