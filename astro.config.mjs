@@ -22,7 +22,13 @@ export default defineConfig({
   base,
 
   integrations: [
-    mermaid({ autoTheme: true, enableLog: false }),
+    // Mermaid 12 activa `look: neo` en los flowcharts y les pone sombra; el
+    // proyecto prefiere el aspecto `classic` de antes de la actualización.
+    mermaid({
+      autoTheme: true,
+      enableLog: false,
+      mermaidConfig: { look: "classic" },
+    }),
     // Astrobook es el visor de componentes; solo en desarrollo, nunca en el build
     ...(process.env.NODE_ENV === "development"
       ? [

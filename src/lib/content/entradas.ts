@@ -23,6 +23,15 @@ export async function getPaginaTelegramBot(apartado: ApartadoTelegramBot) {
   return { ...entry.data, Content };
 }
 
+/** Bloques de la página funcional, en el orden en que se muestran. */
+export async function getBloquesFuncionalTelegramBot() {
+  const apartados: ApartadoTelegramBot[] = ["funcional", "todo", "add"];
+  const paginas = await Promise.all(apartados.map(getPaginaTelegramBot));
+  return paginas.filter(
+    (pagina): pagina is NonNullable<typeof pagina> => pagina !== undefined,
+  );
+}
+
 /** Entrada normalizada: campos comunes ya resueltos + la entrada original. */
 export interface Entrada {
   slug: string;

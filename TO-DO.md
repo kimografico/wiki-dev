@@ -10,7 +10,3 @@
 ## Otros términos
 
 ## TelegramBot
-- prueba
-- concepto uno
-- otro mas
-- patata
