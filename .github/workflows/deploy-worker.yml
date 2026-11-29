@@ -1,0 +1,45 @@
+name: Desplegar Worker
+
+# Despliega el Worker de Telegram (worker/) a Cloudflare con cf CLI.
+# Manual (workflow_dispatch): el worker cambia poco y un deploy accidental
+# tendría impacto.
+#
+# Los secretos de runtime del Worker (GITHUB_TOKEN, TELEGRAM_BOT_TOKEN,
+# TELEGRAM_SECRET) ya viven en Cloudflare como bindings.secret() y se mantienen
+# entre despliegues; no hace falta re-subirlos aquí.
+on:
+  workflow_dispatch:
+
+# Solo lee el repo; el despliegue va contra Cloudflare con CLOUDFLARE_API_TOKEN.
+permissions:
+  contents: read
+
+# Un despliegue a la vez; no cancela el que esté en curso.
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-worker:
+    name: Desplegar worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Instalar dependencias del worker
+        working-directory: worker
+        run: npm ci
+
+      - name: Desplegar con cf
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx cf deploy
