@@ -34,7 +34,8 @@ function slugDe(ruta: string): string {
   return ruta.split(/[\\/]/).pop()!.replace(/\.md$/, "");
 }
 
-async function lineas(filtro: string[]): Promise<string[]> {
+/** Genera las líneas del contexto; `raiz` permite usar un checkout temporal. */
+export async function lineas(filtro: string[], raiz = "."): Promise<string[]> {
   const salida: string[] = [
     "# Contexto de la wiki",
     "",
@@ -60,7 +61,9 @@ async function lineas(filtro: string[]): Promise<string[]> {
   }
 
   salida.push("", "## Plantillas", "");
-  for (const ruta of await archivosMarkdown("specs/plantillas")) {
+  for (const ruta of await archivosMarkdown(
+    join(raiz, "specs", "plantillas"),
+  )) {
     salida.push(`### ${slugDe(ruta)} (\`${ruta}\`)`, "");
     salida.push((await readFile(ruta, "utf8")).trimEnd(), "");
   }
@@ -68,7 +71,9 @@ async function lineas(filtro: string[]): Promise<string[]> {
   salida.push("", "## Índice de contenido", "");
   salida.push("`slug` — título · colección/categoría · palabras · alias", "");
   for (const coleccion of COLECCIONES) {
-    const rutas = (await archivosMarkdown(join("content", coleccion))).sort();
+    const rutas = (
+      await archivosMarkdown(join(raiz, "content", coleccion))
+    ).sort();
     for (const ruta of rutas) {
       const { data, content } = matter(await readFile(ruta, "utf8"));
       const alias = Array.isArray(data.alias) ? (data.alias as string[]) : [];
@@ -102,5 +107,14 @@ async function lineas(filtro: string[]): Promise<string[]> {
   return salida;
 }
 
-const filtro = process.argv.slice(2).map((t) => t.toLowerCase());
-console.log((await lineas(filtro)).join("\n"));
+// Ejecución directa (patrón de validate-content.ts): al importar el módulo
+// desde los tests no se imprime nada.
+const esEjecucionDirecta =
+  process.argv[1] !== undefined &&
+  import.meta.url ===
+    new URL(`file://${process.argv[1].replace(/\\/g, "/")}`).href;
+
+if (esEjecucionDirecta) {
+  const filtro = process.argv.slice(2).map((t) => t.toLowerCase());
+  console.log((await lineas(filtro)).join("\n"));
+}
