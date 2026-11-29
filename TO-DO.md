@@ -1,5 +1,7 @@
 # TO DOs pendientes
 
+- Mejorar el 'acerca de'
+
 ## Términos BBVA
 
 - Helix
@@ -8,5 +10,3 @@
 - Equipos Diamante
 
 ## Otros términos
-
-## TelegramBot
