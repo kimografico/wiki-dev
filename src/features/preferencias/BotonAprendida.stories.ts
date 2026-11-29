@@ -7,3 +7,7 @@ export default {
 export const SinMarcar = {
   args: { slug: "astro" },
 };
+
+export const ConEtiqueta = {
+  args: { slug: "astro", etiqueta: true },
+};

@@ -86,16 +86,19 @@ const etiquetasListadas = ETIQUETAS.filter(
       class="grid grid-cols-2 gap-6 sm:gap-4 lg:grid-cols-3"
     >
       {resumen.map((col) => (
-        <a href={col.url} class="group no-underline flex flex-col">
+        <a
+          href={col.url}
+          class="group no-underline flex flex-col justify-between sm:p-5 sm:rounded-2xl sm:border sm:border-[var(--color-border)] sm:bg-[var(--color-surface)] sm:hover:border-[var(--color-accent)]/80 sm:hover:shadow-sm sm:transition-all"
+        >
           <div>
-            <div class="flex items-start justify-between mb-3">
+            <div class="flex items-start sm:items-center justify-between mb-3">
               <span
                 class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-bold text-sm border border-[var(--color-border)] bg-[var(--color-bg)] transition-transform group-hover:scale-105"
                 style={`color: ${col.colorText}`}
               >
                 {col.icono}
               </span>
-              <span class="text-xs font-mono font-semibold text-[var(--color-muted-text)]">
+              <span class="text-xs font-mono font-semibold text-[var(--color-muted-text)] sm:px-2.5 sm:py-1 sm:rounded-full sm:bg-[var(--color-bg)] sm:border sm:border-[var(--color-border)]/60">
                 {col.entradas.length}
               </span>
             </div>

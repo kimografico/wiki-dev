@@ -155,6 +155,12 @@ const colorColeccion =
       <slot />
     </article>
 
+    <!-- La misma isla de la cabecera, al pie y antes de anterior/siguiente:
+         el lector puede marcar la ficha sin volver arriba. -->
+    <div class="mb-4 flex justify-end">
+      <BotonAprendida slug={slug} etiqueta />
+    </div>
+
     <!-- Par de botones al pie del contenido, antes de Relacionados (RF-14). -->
     <NavegacionFicha slug={slug} coleccion={coleccion} />
 
