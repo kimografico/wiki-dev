@@ -261,6 +261,11 @@ export function conFechaDeAlta(contenido: string, fecha = new Date()): string {
 /** Ruta del catálogo de orden editorial, relativa a la raíz del repo. */
 const RUTA_SECUENCIAS = join("src", "lib", "content", "secuencias.ts");
 
+/** Escapa un literal antes de interpolarlo en un RegExp. */
+function escaparRegex(valor: string): string {
+  return valor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Añade `slug` al array de `coleccion` en SECUENCIAS: al final por defecto
  * (bot) o en orden alfabético si se pide. Si ya está, no toca el archivo.
@@ -274,9 +279,9 @@ export async function anadirASecuencias(
 ): Promise<string | null> {
   const ruta = join(raiz, RUTA_SECUENCIAS);
   const anterior = await readFile(ruta, "utf8");
-  const slugEscapado = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const slugEscapado = escaparRegex(slug);
   const patronArray = new RegExp(
-    `(  ${coleccion}: \\[[\\s\\S]*?)(\\n  \\],)`,
+    `(  ${escaparRegex(coleccion)}: \\[[\\s\\S]*?)(\\n  \\],)`,
     "m",
   );
   const coincidencia = patronArray.exec(anterior);
@@ -299,7 +304,10 @@ export async function anadirASecuencias(
     return anterior;
   }
 
-  const patronVacio = new RegExp(`(  ${coleccion}: \\[)\\],`, "m");
+  const patronVacio = new RegExp(
+    `(  ${escaparRegex(coleccion)}: \\[)\\],`,
+    "m",
+  );
   if (patronVacio.test(anterior)) {
     if (new RegExp(`"${slugEscapado}"`).test(anterior)) return null;
     const siguiente = anterior.replace(patronVacio, `$1\n    "${slug}",\n  ],`);

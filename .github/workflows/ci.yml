@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# El job solo hace checkout y checks: con lectura del repositorio basta.
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: Calidad

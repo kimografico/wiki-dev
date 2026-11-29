@@ -1,0 +1,4 @@
+# El worker se formatea con Oxfmt, que exige LF aunque el checkout de Windows
+# use core.autocrlf=true. El índice ya guarda LF en todos estos archivos.
+.gitattributes text eol=lf
+worker/** text eol=lf
