@@ -36,6 +36,11 @@
   color: var(--color-muted-text);
 }
 
+/* El contenedor ya marca el foco con su borde; el contorno global sería rojo. */
+.campo-busqueda-input:focus-visible {
+  outline: none;
+}
+
 /* ---- Insignias / Badges ---- */
 .badge {
   display: inline-flex;

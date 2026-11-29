@@ -11,7 +11,10 @@ interface Props {
 const { placeholder = "Buscar…", ariaLabel = "Buscar", shortcut } = Astro.props;
 ---
 
-<div class="flex items-center gap-2 p-1.5 pl-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs transition-all focus-within:border-[var(--color-border-strong)]">
+<div
+  role="search"
+  class="flex items-center gap-2 p-1.5 pl-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs transition-all focus-within:border-[var(--color-border-strong)]"
+>
   <svg
     class="w-5 h-5 text-[var(--color-muted)] shrink-0"
     fill="none"
@@ -29,10 +32,11 @@ const { placeholder = "Buscar…", ariaLabel = "Buscar", shortcut } = Astro.prop
 
   <input
     data-busqueda-input
-    type="search"
+    type="text"
+    inputmode="search"
     placeholder={placeholder}
     aria-label={ariaLabel}
-    class="w-full bg-transparent border-0 py-2.5 text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none ring-0"
+    class="campo-busqueda-input w-full bg-transparent border-0 py-2.5 text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none ring-0"
   />
 
   <button

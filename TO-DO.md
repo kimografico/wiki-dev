@@ -1,24 +1,15 @@
 # TO DOs pendientes
 
+- Añadir al bot un comando para añadir TODOs
+
 ## Términos BBVA
 
 - Helix
-  Samuel
+- Samuel
 - Atenea
 - Equipos Diamante
 
 ## Otros términos
 
-- Kanban / Scrum / Scrumban / Comparativa de los tres
-
-Paquetes:
-
-- Axios
-- React Hook Form
-- HookForm Resolvers
-- Sooner
-- Lucide
-- Recharts
-- Motion
-- Oxlint
-- Shadcn ui
+- Katex
+- Minimatch

@@ -14,19 +14,25 @@ const colorCategoria = tipo === "categoria" && valor ? valor : undefined;
 <a
   href={href}
   class:list={[
-    "inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-[var(--color-surface)] border-[var(--color-border)] text-sm no-underline transition-colors hover:border-[var(--color-accent)]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]",
+    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border bg-[var(--color-surface)] border-[var(--color-border)] text-xs no-underline transition-colors hover:border-[var(--color-accent)]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]",
     colorCategoria
       ? "color-categoria"
       : "text-[var(--color-muted-text)] hover:text-[var(--color-text)]",
   ]}
   data-categoria={colorCategoria}
 >
-  {tipo === "tag" && <span class="font-mono">#</span>}
-  <span>
-    <slot />
-  </span>
+  {tipo === "tag" ? (
+    <span class="inline-flex items-center">
+      <span class="font-mono">#</span>
+      <slot />
+    </span>
+  ) : (
+    <span>
+      <slot />
+    </span>
+  )}
   {conteo !== undefined && (
-    <span class="text-[11px] font-mono text-[var(--color-muted)]">
+    <span class="text-[10px] font-mono text-[var(--color-muted)]">
       {conteo}
     </span>
   )}

@@ -396,15 +396,12 @@ const rutaActual = Astro.url.pathname;
 
     <footer class="site-footer border-t border-[var(--color-border)] bg-[var(--color-surface)]/50 mt-auto">
       <div class="contenedor py-8 text-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col md:flex-row items-center gap-2 text-center md:text-left text-[var(--color-muted-text)]">
-          <span class="w-2 h-2 rounded-full bg-[var(--color-accent)] inline-block shrink-0"></span>
-          <span class="flex flex-col items-center md:flex-row md:items-baseline gap-1 md:gap-2">
+        <div class="w-full md:w-auto flex flex-col md:flex-row items-center gap-2 text-center md:text-left text-[var(--color-muted-text)]">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[var(--color-accent)] inline-block shrink-0"></span>
             <span class="font-bold text-[var(--color-accent)]">wiki·dev</span>
-            <span>
-              <span class="block md:inline">© 2026</span>{" "}
-              <span class="block md:inline">kimografico.com</span>
-            </span>
-          </span>
+          </div>
+          <span>© 2026 kimografico.com</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[var(--color-muted-text)]">
           {enlacesFooter.map((enlace, i) => (
