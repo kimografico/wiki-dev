@@ -22,3 +22,6 @@
 - Big data
 - Emmet
 - Netlify
+- ODD organic driven development
+- Engram
+- Fuente de verdad
