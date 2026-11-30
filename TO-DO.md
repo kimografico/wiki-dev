@@ -25,3 +25,5 @@
 - ODD organic driven development
 - Engram
 - Fuente de verdad
+- FTD
+- ASDD
