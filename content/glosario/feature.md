@@ -4,7 +4,7 @@ resumen: "Funcionalidad significativa que aporta valor al usuario y que normalme
 categoria: concepto
 tags: [backend]
 alias: ["Funcionalidad"]
-relacionados: [historia-de-usuario, caso-de-uso, issue, metodologias-agiles]
+relacionados: [historia-de-usuario, caso-de-uso, issue, metodologias-agiles, fdd]
 fuentes: [https://learn.microsoft.com/en-us/azure/devops/boards/backlogs/define-features-epics?view=azure-boards, https://www.atlassian.com/agile/project-management/epics-stories-themes, https://scrumguides.org/scrum-guide.html]
 autoenlace: true
 ---
@@ -32,4 +32,4 @@ La feature nombra la capacidad que gana el usuario; las historias describen entr
 
 ## Se confunde con
 
-Con Épica: es un nivel superior; Atlassian describe una épica como un cuerpo grande de trabajo que puede agrupar varias historias y abarcar varios sprints, y señala que no toda historia necesita pertenecer a una épica. Con Historia de usuario: es el nivel inferior; la historia es una descripción breve de un resultado deseado. Con Caso de uso: la feature es una unidad de planificación, no una especificación UML de comportamiento. En el proceso Scrum de Azure Boards, la feature sigue siendo el nivel superior y el nivel de la historia se llama Product Backlog Item.
+Con Épica: es un nivel superior; Atlassian describe una épica como un cuerpo grande de trabajo que puede agrupar varias historias y abarcar varios sprints, y señala que no toda historia necesita pertenecer a una épica. Con Historia de usuario: es el nivel inferior; la historia es una descripción breve de un resultado deseado. Con Caso de uso: la feature es una unidad de planificación, no una especificación UML de comportamiento. En el proceso Scrum de Azure Boards, la feature sigue siendo el nivel superior y el nivel de la historia se llama Product Backlog Item. En FDD, la feature es la unidad central de planeación y construcción, se nombra como `<action> <result> <object>` y no debe superar dos semanas.

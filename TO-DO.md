@@ -10,20 +10,18 @@
 - Equipos Diamante
 
 ## Otros términos
-- CRUD
-- Bento grid
-- Anime.js
-- Dedupe
-- Toast
-- DNS
-- Captcha
-- Honeypot
-- Machine learning
-- Big data
-- Emmet
-- Netlify
-- ODD organic driven development
-- Engram
-- Fuente de verdad
-- FTD
-- ASDD
+
+- IoT (Internet of Things)
+- RAG
+- NotebookLM
+
+Patrones:
+
+- Singleton
+- Factory Method
+- Abstract Factory
+- Builder
+- Strategy
+- Observer
+- Decorator
+- Facade

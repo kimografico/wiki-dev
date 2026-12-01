@@ -4,7 +4,7 @@ resumen: "Marcos de trabajo iterativos que priorizan entregas pequeñas, feedbac
 categoria: concepto
 tags: ["frontend"]
 alias: []
-relacionados: [metodologias-de-desarrollo, issue, workflow, sdd, scrum, kanban, scrumban, kanban-scrum-y-scrumban]
+relacionados: [metodologias-de-desarrollo, issue, workflow, sdd, scrum, kanban, scrumban, kanban-scrum-y-scrumban, fdd]
 fuentes: [https://scrumguides.org/scrum-guide.html, https://kanbanguides.org/es-es/the-kanban-guide/2025.5/, https://agilealliance.org/glossary/scrumban/]
 autoenlace: true
 ---
@@ -23,7 +23,7 @@ Un sprint que termina con una entrada publicada y una retrospectiva donde se ano
 
 ## Se confunde con
 
-Con ausencia de planificación. Agile planifica con frecuencia: hay plan de sprint, estimaciones y prioridades, solo que se revisan cada ciclo. Tampoco es sinónimo de «rápido»: la meta es feedback temprano, no más horas.
+Con ausencia de planificación. Agile planifica con frecuencia: hay plan de sprint, estimaciones y prioridades, solo que se revisan cada ciclo. Tampoco es sinónimo de «rápido»: la meta es feedback temprano, no más horas. FDD es otro marco ágil: organiza la entrega en funcionalidades pequeñas con propiedad individual de clase, en lugar de sprints o columnas de flujo.
 
 ## Scrum, Kanban y Scrumban
 

@@ -5,7 +5,7 @@ resumen: Criterios para elegir runner de pruebas en un proyecto JavaScript/TypeS
 categoria: herramienta
 tags: [tests, frontend]
 alias: [jest frente a vitest]
-relacionados: [vitest, jest, vite]
+relacionados: [vitest, jest, vite, mocha, chai]
 fuentes:
   - "https://vitest.dev/guide/why"
   - "https://vitest.dev/guide/comparisons"
@@ -55,4 +55,4 @@ it("llama una vez", () => {
 });
 ```
 
-Al migrar desde Jest, `jest.mock` debe devolver un objeto con los exports explícitos, `requireActual` pasa a ser `importActual` y `jest.setTimeout` se sustituye por la configuración equivalente. Conviene migrar un archivo, ejecutar la suite completa y comparar resultados antes de seguir.
+Al migrar desde Jest, `jest.mock` debe devolver un objeto con los exports explícitos, `requireActual` pasa a ser `importActual` y `jest.setTimeout` se sustituye por la configuración equivalente. Conviene migrar un archivo, ejecutar la suite completa y comparar resultados antes de seguir. Si el proyecto viene de Mocha con Chai, la comparativa Mocha frente a Jest y Vitest resume qué piezas cambian de dueño.
