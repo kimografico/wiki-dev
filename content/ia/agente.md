@@ -5,7 +5,7 @@ resumen: "Entidad de software autónoma que percibe su entorno mediante herramie
 categoria: "concepto"
 tags: []
 alias: ["AI Agent", "Agente Autónomo", "Agente Inteligente"]
-relacionados: ["llm", "mcp", "machine-learning", "skill", "prompt"]
+relacionados: ["llm", "mcp", "machine-learning", "skill", "prompt", "odd", "engram"]
 fuentes: ["https://en.wikipedia.org/wiki/Intelligent_agent"]
 autoenlace: true
 ---
@@ -74,7 +74,7 @@ runAgent("Obtener el estado de los pedidos del usuario");
 
 ## Relación con prompt y skill
 
-Un prompt es la instrucción concreta; una skill es el procedimiento reutilizable que el agente carga cuando lo necesita. El agente es quien decide en qué orden usarlos y qué herramientas llama en cada paso.
+Un prompt es la instrucción concreta; una skill es el procedimiento reutilizable que el agente carga cuando lo necesita. El agente es quien decide en qué orden usarlos y qué herramientas llama en cada paso. La memoria entre sesiones no vive en el agente: herramientas como Engram ofrecen un almacén externo que el agente consulta cuando lo necesita.
 
 ## Relación con MCP
 

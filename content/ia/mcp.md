@@ -5,7 +5,7 @@ resumen: "Model Context Protocol: estándar abierto que permite a aplicaciones d
 categoria: concepto
 tags: [backend]
 alias: [Model Context Protocol]
-relacionados: [agente, llm, api, skill, prompt]
+relacionados: [agente, llm, api, skill, prompt, engram]
 fuentes:
   - "https://modelcontextprotocol.io/docs/getting-started/intro"
   - "https://github.com/modelcontextprotocol/specification"
@@ -23,7 +23,7 @@ La especificación, el esquema y la documentación viven en un repositorio públ
 
 ## Para qué sirve
 
-Para que un agente pueda usar herramientas sin una integración a medida para cada una. Un mismo servidor MCP puede servir a distintas aplicaciones de IA, y una aplicación puede combinar varios servidores sin aprender el formato particular de cada servicio.
+Para que un agente pueda usar herramientas sin una integración a medida para cada una. Un mismo servidor MCP puede servir a distintas aplicaciones de IA, y una aplicación puede combinar varios servidores sin aprender el formato particular de cada servicio. Engram expone su memoria precisamente como servidor MCP por stdio, de modo que distintos agentes puedan consultarla sin un conector propio.
 
 No es una API de negocio ni un sustituto de la autorización: define cómo se ofrecen y se consumen capacidades. Quién puede llamarlas y con qué permisos sigue siendo una decisión de la aplicación.
 

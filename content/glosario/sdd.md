@@ -4,7 +4,7 @@ resumen: "Specification-Driven Development: forma de trabajar en la que la espec
 categoria: concepto
 tags: ["tests","backend"]
 alias: ["Specification-Driven Development"]
-relacionados: [documentacion, tdd, ddd, skill]
+relacionados: [documentacion, tdd, ddd, skill, odd]
 fuentes: []
 autoenlace: true
 ---
@@ -27,4 +27,4 @@ contenido/*.md   -> entradas que cumplen la norma
 
 ## Se confunde con
 
-Con TDD: la spec dice qué construir y cuándo una decisión es válida; un test comprueba una expectativa ejecutable. Tampoco es DDD: aquel enfoque organiza el dominio; SDD ordena cuál es la fuente de las decisiones.
+Con TDD: la spec dice qué construir y cuándo una decisión es válida; un test comprueba una expectativa ejecutable. Tampoco es DDD: aquel enfoque organiza el dominio; SDD ordena cuál es la fuente de las decisiones. Con ODD: no es el mismo flujo con otro nombre; Gentle AI retiró su flujo SDD anterior y ODD ocupa su lugar con otro artefacto y otra forma de clasificar el trabajo.

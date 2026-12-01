@@ -5,10 +5,10 @@ categoria: herramienta
 tags: [terminal]
 alias: []
 relacionados: [eslint, npm, path, redos]
-alternativas: []
+alternativas: [micromatch]
 web: https://github.com/isaacs/minimatch
 npm: minimatch
-fuentes: [https://github.com/isaacs/minimatch/blob/main/README.md, https://registry.npmjs.org/minimatch/latest, https://github.com/isaacs/nonrecursive-glob-match/blob/main/README.md, https://raw.githubusercontent.com/npm/cli/latest/package.json, https://raw.githubusercontent.com/eslint/eslint/main/package.json]
+fuentes: [https://github.com/isaacs/minimatch/blob/main/README.md, https://registry.npmjs.org/minimatch/latest, https://github.com/isaacs/nonrecursive-glob-match/blob/main/README.md, https://raw.githubusercontent.com/npm/cli/latest/package.json, https://raw.githubusercontent.com/eslint/eslint/main/package.json, https://github.com/micromatch/micromatch/blob/master/README.md]
 ---
 
 ## Qué es
@@ -42,6 +42,10 @@ En una regex, `.*` cruza barras sin más; en Minimatch, `*` se detiene en `/`. P
 `glob`, el emparejador del que surge esta librería, no tiene entrada en esta wiki: por eso no figura como alternativa enlazada y la comparación se hace en prosa.
 
 La seguridad tampoco es idéntica. Las expresiones regulares pueden sufrir ReDoS cuando se construyen con entrada arbitraria. Minimatch, desde la versión 11, no compila el patrón a expresión regular —salvo las clases de caracteres— y apoya el emparejamiento en un autómata; aun así su documentación mantiene la advertencia: un emparejador alimentado por datos del usuario puede tener casos patológicos.
+
+### Frente a Micromatch
+
+Micromatch se presenta como reemplazo y alternativa más rápida a Minimatch, y la diferencia práctica está en la forma de llamarla: la exportación principal de Micromatch recibe una lista de rutas y devuelve las que encajan, mientras que `minimatch(path, pattern)` responde sí o no para una ruta concreta. Para filtrar una colección, Minimatch obliga a recorrerla y a llamar una vez por elemento —o a usar `minimatch.match`, que existe para eso—; Micromatch lo resuelve en una sola llamada y admite varios patrones con negaciones en el mismo array. La velocidad que anuncia su README procede de un banco de pruebas publicado con fecha concreta, no de una garantía general: depende del patrón, del número de cadenas y de la versión de cada motor. Lo que no cambia entre ambas es la sintaxis glob, salvo matices de opciones y de casos límite.
 
 ### En Windows
 
