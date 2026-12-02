@@ -5,7 +5,7 @@ resumen: Patrón estructural que ofrece una interfaz simple sobre un conjunto co
 categoria: concepto
 tags: []
 alias: [fachada]
-relacionados: [repository, adapter]
+relacionados: [repository, adapter, decorator, strategy, observer]
 familia: estructural
 fuentes: ["https://refactoring.guru/design-patterns/facade"]
 autoenlace: true
@@ -54,3 +54,14 @@ La fachada aparece en la capa de contenido: las páginas y los componentes no im
 
 - **Adapter**: la fachada crea una interfaz simple propia sobre un subsistema complejo; el adaptador traduce una interfaz ajena a la que ya espera el consumidor. La fachada simplifica; el adaptador hace compatible.
 - **Provider**: entrega una instancia ya creada a quien la pide. La fachada agrupa operaciones y oculta el subsistema que hay detrás.
+
+### Cómo elegirlo entre patrones
+
+| Patrón | Pregunta que responde | Cuándo elegirlo |
+| ------ | --------------------- | --------------- |
+| Facade | «¿Cómo uso este subsistema sin conocer sus piezas?» | Muchos consumidores y una API compleja que simplificar |
+| Decorator | «¿Cómo añado funciones sin cambiar la clase?» | Combina comportamientos sobre el mismo objeto |
+| Strategy | «¿Qué algoritmo aplico?» | Varias reglas intercambiables para una operación |
+| Observer | «¿A quién aviso cuando cambia el estado?» | Un sujeto debe notificar a varios suscriptores |
+
+La fachada simplifica; los otros tres resuelven problemas distintos y pueden aparecer detrás de ella.

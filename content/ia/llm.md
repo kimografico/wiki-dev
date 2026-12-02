@@ -11,8 +11,10 @@ fuentes:
   - "https://platform.claude.com/docs/en/build-with-claude/context-windows"
   - "https://platform.claude.com/docs/en/build-with-claude/compaction"
   - "https://www.anthropic.com/engineering/claude-code-best-practices"
+  - "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
   - "https://platform.openai.com/docs/guides/prompt-engineering"
   - "https://vitest.dev/guide/learn/writing-tests-with-ai"
+  - "https://arxiv.org/abs/2307.03172"
 autoenlace: true
 ---
 
@@ -70,9 +72,9 @@ console.log(resultado); // "positivo"
 
 ## Ventana de contexto
 
-La ventana de contexto es el conjunto de tokens que el modelo puede tener en cuenta en una interacción. Cuenta **todo**: instrucciones del sistema, mensajes, resultados de herramientas, definiciones de esas herramientas y la propia respuesta. No es solo lo que escribió el usuario, y su tamaño exacto depende del modelo, así que conviene consultarlo en la documentación oficial antes de dar cifras.
+La ventana de contexto es la cantidad máxima de tokens que el modelo puede tener en cuenta en cada petición. Cuenta **todo**: instrucciones del sistema, mensajes, resultados de herramientas, definiciones de esas herramientas y la propia respuesta. No es solo lo que escribió el usuario, y su tamaño exacto depende del modelo, así que conviene consultarlo en la documentación oficial antes de dar cifras.
 
-Más contexto no garantiza más acierto. La recuperación se degrada a medida que crece la ventana (*context rot*, «podredumbre de contexto»), y un modelo que encuentra un dato aislado en un prompt largo puede fallar cuando hay varios datos parecidos. En prompts extensos, la pregunta concreta suele funcionar mejor al final.
+Más contexto no garantiza más acierto. La capacidad del modelo para usar lo que tiene delante se degrada a medida que crece la ventana (*context rot*, «podredumbre de contexto»), y un modelo que encuentra un dato aislado en un prompt largo puede fallar cuando hay varios datos parecidos. El estudio *Lost in the Middle* observa que la información relevante se aprovecha mejor al principio o al final del prompt que en el medio, incluso en modelos de contexto largo.
 
 ## Pérdida de contexto y compactación
 
